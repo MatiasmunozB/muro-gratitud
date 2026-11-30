@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Captura de frases · LCS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#574547">
+<link rel="icon" href="img/logo-arco.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Lora:wght@600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --cafe: #574547; --cafe-osc: #3f3133; --turquesa: #4a9ba0; --turquesa-osc: #3b8085; --crema: #f7f1e6; --texto: #3a2c2c; --verde: #5f7f3d; --linea: #e2d6c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--crema); color: var(--texto); font-family: 'Nunito', system-ui, sans-serif; min-height: 100dvh; }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+  header { background: var(--cafe); color: var(--crema); padding: max(14px, env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 5; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  .cab { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .cab img { width: 40px; }
+  .cab h1 { font: 400 22px/1.1 'DM Serif Display', serif; margin: 0; flex: 1; }
+  .cab h1 small { display: block; font: 700 13px 'Nunito', sans-serif; opacity: .75; margin-top: 3px; }
+  .ir { color: var(--crema); text-decoration: none; font-weight: 800; font-size: 14px; border: 2px solid rgba(247,241,230,.4); border-radius: 999px; padding: 8px 12px; white-space: nowrap; }
+  main { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; }
+  .cuentas { display: flex; gap: 10px; margin-bottom: 14px; }
+  .cuenta { flex: 1; background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 10px 14px; }
+  .cuenta b { display: block; font-size: 28px; line-height: 1.1; }
+  .cuenta span { font-size: 13px; font-weight: 700; color: #8a7a72; }
+  .cuenta.espera b { color: #b7791f; }
+  .cuenta.arbol b { color: var(--verde); }
+  .tarjeta { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 6px 24px rgba(60,40,30,.12); }
+  label.t { display: block; font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+  textarea {
+    width: 100%; resize: vertical; border: 2px solid var(--linea); border-radius: 12px; padding: 12px 14px;
+    font: 600 20px/1.4 'Nunito', sans-serif; color: var(--texto); background: #fffdf9; min-height: 92px;
+  }
+  textarea:focus { outline: none; border-color: var(--turquesa); }
+  .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: #8a7a72; }
+  .btn { border: 0; border-radius: 12px; padding: 14px 20px; background: var(--turquesa); color: #fff; font-weight: 800; font-size: 18px; }
+  .btn:active { background: var(--turquesa-osc); }
+  .btn:disabled { opacity: .55; }
+  #guardar { width: 100%; margin-top: 12px; }
+  #msg { min-height: 1.3em; margin-top: 10px; font-weight: 700; font-size: 15px; }
+  #msg.ok { color: var(--verde); } #msg.mal { color: #b3412f; }
+  .ayuda { font-size: 13px; color: #8a7a72; margin: 10px 2px 0; line-height: 1.45; }
+  h2 { font: 400 22px 'DM Serif Display', serif; margin: 28px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  h2 small { font: 700 14px 'Nunito', sans-serif; color: #8a7a72; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 12px 12px 16px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start; }
+  li .txt { flex: 1; font: 600 17px/1.4 'Lora', serif; padding-top: 2px; word-break: break-word; }
+  li .estado { display: block; font: 700 12px 'Nunito', sans-serif; color: #b7791f; margin-top: 3px; }
+  li .acc { display: flex; gap: 6px; }
+  li .acc button { border: 0; background: #f2ebe0; color: var(--texto); border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 13px; }
+  li .acc button.borrar { background: #f9e3dd; color: #a33b2a; }
+  li.editando { flex-direction: column; align-items: stretch; }
+  li.editando textarea { font-size: 17px; min-height: 70px; }
+  li.editando .acc { justify-content: flex-end; }
+  li.editando .acc .guardar { background: var(--turquesa); color: #fff; }
+  .vacio { color: #8a7a72; font-size: 15px; padding: 8px 2px; }
+  details { margin-top: 20px; }
+  summary { cursor: pointer; font-weight: 800; color: #6d5d55; padding: 8px 2px; }
+  #arbol li .txt { font-size: 15px; color: #5d4f48; }
+  .bloqueo { max-width: 460px; margin: 15vh auto; text-align: center; padding: 0 20px; }
+  .bloqueo h1 { font: 400 28px 'DM Serif Display', serif; }
+</style>
+</head>
+<body>
+
+<div class="bloqueo" id="sin-clave" hidden>
+  <h1>Falta la clave de captura</h1>
+  <p>Abre esta página con el enlace de captura que te compartieron (termina en <code>?clave=…</code>).</p>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="cab">
+      <img src="img/logo-arco.png" alt="">
+      <h1>Captura de frases<small>Muro de Gratitud · La Casa del Señor</small></h1>
+      <a class="ir" id="ir-arbol" target="_blank" rel="noopener">Ver árbol ↗</a>
+    </div>
+  </header>
+  <main>
+    <div class="cuentas">
+      <div class="cuenta espera"><b id="n-espera">–</b><span>en espera</span></div>
+      <div class="cuenta arbol"><b id="n-arbol">–</b><span>ya en el árbol</span></div>
+    </div>
+
+    <form class="tarjeta" id="form">
+      <label class="t" for="texto">Escribe la frase tal como viene en el papel</label>
+      <textarea id="texto" maxlength="140" rows="3" spellcheck="true" lang="es" autocapitalize="sentences" autocorrect="on" autocomplete="off" placeholder="Ej: Me sostuvo en un año difícil"></textarea>
+      <div class="fila"><span>Enter para guardar · Mayús + Enter para otra línea</span><span id="largo">0 / 140</span></div>
+      <button class="btn" id="guardar" type="submit">Guardar en espera</button>
+      <div id="msg"></div>
+      <p class="ayuda">Las palabras mal escritas aparecen subrayadas en rojo: haz clic derecho sobre ellas (o tócalas en el celular) para ver la corrección. Las frases quedan <b>en espera</b> y no aparecen en el árbol hasta que tocas <b>🌱 Llenar el árbol</b> en el proyector.</p>
+    </form>
+
+    <h2>En espera <small id="sub-espera"></small></h2>
+    <ul id="espera"></ul>
+
+    <details>
+      <summary>Ya en el árbol (<span id="n-arbol2">0</span>)</summary>
+      <ul id="arbol"></ul>
+    </details>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+const C = window.MURO_CONFIG || {};
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+let CLAVE = params.get('clave') || '';
+try { if (CLAVE) localStorage.setItem('muro-clave', CLAVE); else CLAVE = localStorage.getItem('muro-clave') || ''; } catch (_) {}
+if (!CLAVE || !C.API_URL) { $('#sin-clave').hidden = false; return; }
+$('#app').hidden = false;
+$('#ir-arbol').href = 'index.html?clave=' + encodeURIComponent(CLAVE) + '#en-vivo';
+
+/* ---------- red ---------- */
+async function post(datos) {
+  const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ clave: CLAVE }, datos)) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || 'error');
+  return d;
+}
+async function listar() {
+  const r = await fetch(C.API_URL + '?accion=listar&clave=' + encodeURIComponent(CLAVE) + '&_=' + Date.now());
+  const d = await r.json(); if (!d.ok) throw new Error(d.error || 'error'); return d.frases;
+}
+
+/* ---------- texto ---------- */
+function normalizar(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  return t ? t.charAt(0).toLocaleUpperCase('es') + t.slice(1) : t;
+}
+const comparable = t => normalizar(t).toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w ]/g, '');
+
+/* ---------- estado ---------- */
+let frases = [];            // las que vienen de la hoja
+let pendientes = [];        // guardadas aquí que aún no confirma la hoja (por si se corta la red)
+try { pendientes = JSON.parse(localStorage.getItem('muro-pendientes') || '[]'); } catch (_) {}
+const guardarPendientes = () => { try { localStorage.setItem('muro-pendientes', JSON.stringify(pendientes)); } catch (_) {} };
+let editando = null;
+
+function pintar() {
+  const espera = frases.filter(f => f.espera), arbol = frases.filter(f => !f.espera);
+  $('#n-espera').textContent = espera.length + pendientes.length;
+  $('#n-arbol').textContent = arbol.length; $('#n-arbol2').textContent = arbol.length;
+  $('#sub-espera').textContent = pendientes.length ? `(${pendientes.length} guardándose…)` : '';
+  if (editando) return; // no redibujar mientras alguien corrige una frase
+  const ul = $('#espera'); ul.innerHTML = '';
+  const todas = [...pendientes.map(p => ({ id: p.tmp, texto: p.texto, tmp: true })), ...espera.slice().reverse()];
+  if (!todas.length) ul.innerHTML = '<li class="vacio" style="border:0;background:none">Todavía no hay frases en espera.</li>';
+  for (const f of todas) ul.appendChild(fila(f, true));
+  const ua = $('#arbol'); ua.innerHTML = '';
+  for (const f of arbol.slice().reverse()) ua.appendChild(fila(f, false));
+}
+function fila(f, enEspera) {
+  const li = document.createElement('li');
+  const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = f.texto;
+  if (f.tmp) { const s = document.createElement('span'); s.className = 'estado'; s.textContent = 'Guardando… (se reintenta solo si no hay conexión)'; txt.appendChild(s); }
+  li.appendChild(txt);
+  if (f.tmp) return li;
+  const acc = document.createElement('div'); acc.className = 'acc';
+  if (enEspera) { const e = document.createElement('button'); e.textContent = 'Editar'; e.onclick = () => editar(li, f); acc.appendChild(e); }
+  const b = document.createElement('button'); b.className = 'borrar'; b.textContent = enEspera ? 'Borrar' : 'Quitar';
+  b.onclick = () => borrar(f, enEspera); acc.appendChild(b);
+  li.appendChild(acc);
+  return li;
+}
+function editar(li, f) {
+  editando = f.id; li.className = 'editando'; li.innerHTML = '';
+  const ta = document.createElement('textarea'); ta.maxLength = 140; ta.spellcheck = true; ta.lang = 'es'; ta.value = f.texto;
+  const acc = document.createElement('div'); acc.className = 'acc';
+  const no = document.createElement('button'); no.textContent = 'Cancelar';
+  const si = document.createElement('button'); si.className = 'guardar'; si.textContent = 'Guardar cambio';
+  acc.append(no, si); li.append(ta, acc); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  no.onclick = () => { editando = null; pintar(); };
+  const ok = async () => {
+    const t = normalizar(ta.value); if (t.length < 2) { ta.focus(); return; }
+    si.disabled = true; si.textContent = 'Guardando…';
+    try { await post({ accion: 'editar', id: f.id, texto: t }); f.texto = t; editando = null; aviso('Cambio guardado ✔', 'ok'); pintar(); }
+    catch (_) { si.disabled = false; si.textContent = 'Guardar cambio'; aviso('No se pudo guardar el cambio. Revisa la conexión.', 'mal'); }
+  };
+  si.onclick = ok;
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ok(); } if (e.key === 'Escape') no.onclick(); });
+}
+async function borrar(f, enEspera) {
+  if (!confirm((enEspera ? '¿Borrar esta frase?' : '¿Quitar esta frase del árbol?') + '\n\n«' + f.texto + '»')) return;
+  try { await post({ accion: 'ocultar', id: f.id }); frases = frases.filter(x => x.id !== f.id); pintar(); aviso(enEspera ? 'Frase borrada.' : 'Frase quitada del árbol.', 'ok'); }
+  catch (_) { aviso('No se pudo borrar. Revisa la conexión.', 'mal'); }
+}
+
+let tAviso = 0;
+function aviso(t, cls) { const m = $('#msg'); m.textContent = t; m.className = cls || ''; clearTimeout(tAviso); tAviso = setTimeout(() => { m.textContent = ''; }, 4000); }
+
+/* ---------- guardar ---------- */
+const ta = $('#texto');
+ta.addEventListener('input', () => { $('#largo').textContent = ta.value.length + ' / 140'; });
+ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#form').requestSubmit(); } });
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = normalizar(ta.value);
+  if (t.length < 2) { aviso('Escribe la frase antes de guardar.', 'mal'); ta.focus(); return; }
+  const igual = [...frases, ...pendientes].find(f => comparable(f.texto) === comparable(t));
+  if (igual && !confirm('Ya hay una frase igual:\n\n«' + igual.texto + '»\n\n¿La guardo de todas formas? (puede que dos personas escribieran lo mismo)')) return;
+  pendientes.push({ tmp: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), texto: t });
+  guardarPendientes();
+  ta.value = ''; $('#largo').textContent = '0 / 140'; ta.focus();
+  aviso('Guardada en espera ✔', 'ok');
+  pintar(); enviarPendientes();
+});
+
+let enviando = false;
+async function enviarPendientes() {
+  if (enviando) return; enviando = true;
+  try {
+    while (pendientes.length) {
+      const p = pendientes[0];
+      const d = await post({ accion: 'capturar', texto: p.texto });
+      pendientes.shift(); guardarPendientes();
+      frases.push({ id: d.id, texto: p.texto, espera: true });
+      pintar();
+    }
+  } catch (_) {
+    setTimeout(enviarPendientes, 5000);
+  } finally { enviando = false; }
+}
+
+/* ---------- sincronizar con la hoja (por si hay ayudantes escribiendo a la vez) ---------- */
+async function ciclo() {
+  try { frases = await listar(); pintar(); }
+  catch (e) { if (String(e.message) === 'clave') { $('#app').hidden = true; $('#sin-clave').hidden = false; return; } }
+  setTimeout(ciclo, 5000);
+}
+pintar(); ciclo(); enviarPendientes(); ta.focus();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lo que Dios hizo · LCS</title>
+<meta name="description" content="¿Qué hizo Dios en tu vida este 2026? Escríbelo y mira cómo crece el árbol de la iglesia.">
+<meta name="theme-color" content="#574547">
+<link rel="icon" href="img/logo-arco.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cafe: #574547; --cafe-osc: #3f3133; --turquesa: #4a9ba0; --turquesa-osc: #3b8085;
+    --crema: #f7f1e6; --texto: #3a2c2c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--cafe); color: var(--crema); font-family: 'Nunito', system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- Inicio ---------- */
+  #inicio { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: max(20px, env(safe-area-inset-top)) 16px 32px; }
+  .cab { display: flex; align-items: center; gap: 14px; margin: 8px 0 26px; }
+  .cab img { width: 54px; height: auto; }
+  .cab .nombre { font-family: 'DM Serif Display', serif; font-size: 24px; line-height: 1.05; }
+  .cab .nombre small { display: block; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
+  #inicio main { width: 100%; max-width: 460px; }
+  h1 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 32px; line-height: 1.1; margin: 0 0 10px; }
+  p.sub { margin: 0 0 22px; font-size: 16px; line-height: 1.45; opacity: .9; }
+  .tarjeta { background: var(--crema); color: var(--texto); border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  textarea {
+    width: 100%; resize: none; border: 2px solid #e2d6c4; border-radius: 12px; padding: 12px 14px;
+    font: 600 18px/1.4 'Nunito', sans-serif; color: var(--texto); background: #fff;
+  }
+  textarea:focus { outline: none; border-color: var(--turquesa); }
+  #f-inicio textarea { min-height: 120px; font-size: 19px; }
+  .fila { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: #8a7a72; }
+  .btn { width: 100%; margin-top: 12px; border: 0; border-radius: 12px; padding: 15px; background: var(--turquesa); color: #fff; font-weight: 800; font-size: 19px; }
+  .btn:active { background: var(--turquesa-osc); }
+  .btn:disabled { opacity: .6; }
+  .btn-sec { display: block; width: 100%; margin-top: 18px; padding: 14px; border-radius: 12px; border: 2px solid rgba(247,241,230,.45); background: transparent; color: var(--crema); font-weight: 800; font-size: 16px; }
+  .error { color: #b3412f; font-weight: 700; margin-top: 8px; font-size: 15px; min-height: 1em; }
+  .versiculo { margin-top: 26px; text-align: center; font-family: 'DM Serif Display', serif; font-size: 18px; opacity: .85; }
+  .versiculo small { display: block; font-family: 'Nunito', sans-serif; font-size: 13px; margin-top: 4px; opacity: .8; }
+
+  /* ---------- En vivo ---------- */
+  #vivo { position: fixed; inset: 0; display: flex; flex-direction: column; background: #2a2320; }
+  #escena { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  body.admin #lienzo { cursor: pointer; }
+
+  #herr { position: absolute; z-index: 3; display: flex; gap: 8px; }
+  #vivo.horizontal #herr { left: 16px; bottom: 16px; }
+  #vivo.vertical #herr { right: 12px; top: 12px; }
+  .chip {
+    border: 0; border-radius: 999px; padding: 10px 14px; background: rgba(40,30,28,.78); color: #fff;
+    font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(4px);
+    box-shadow: 0 4px 14px rgba(0,0,0,.2);
+  }
+  .chip:hover { background: rgba(40,30,28,.92); }
+  .chip svg { width: 17px; height: 17px; }
+  #vivo.vertical .chip { padding: 10px; }
+  #vivo.vertical .chip .lbl { display: none; }
+
+  /* "Escribir otra frase": en el notebook va en la barra de abajo a la izquierda; en el celular, abajo a la derecha. */
+  .chip.escribir { background: var(--turquesa); animation: brillar 3s ease-in-out infinite; }
+  .chip.escribir:hover { background: var(--turquesa-osc); }
+  @keyframes brillar { 0%,100% { box-shadow: 0 4px 14px rgba(0,0,0,.2), 0 0 0 0 rgba(74,155,160,.55); } 50% { box-shadow: 0 4px 14px rgba(0,0,0,.2), 0 0 0 8px rgba(74,155,160,0); } }
+  #vivo:not(.sin-panel) #abrir { display: none; }
+  .chip.llenar { background: #5f7f3d; font-size: 16px; padding: 12px 18px; }
+  .chip.llenar:hover { background: #4d6a30; }
+  .chip.llenar .n { background: rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; font-size: 14px; }
+  #vivo.vertical .chip.llenar .lbl { display: inline; }
+  /* Modo "solo ver": las frases vienen en papel, nadie escribe desde el celular */
+  body.solo-ver #panel, body.solo-ver #abrir, body.solo-ver #qr-flot { display: none !important; }
+  #vivo.vertical #abrir { position: fixed; right: 14px; bottom: max(16px, env(safe-area-inset-bottom)); padding: 12px 16px; font-size: 15px; }
+  #vivo.vertical #abrir .lbl { display: inline; }
+  @media (prefers-reduced-motion: reduce) { .chip.escribir { animation: none; } }
+
+  #panel { background: var(--cafe); color: var(--crema); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.25); z-index: 4; }
+  #vivo.sin-panel #panel { display: none; }
+  .panel-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .panel-cab b { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 20px; }
+  .ocultar { border: 0; background: rgba(255,255,255,.12); color: var(--crema); border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 13px; }
+  #f-panel { display: flex; gap: 8px; align-items: stretch; }
+  #f-panel textarea { flex: 1; height: 58px; font-size: 16px; padding: 8px 12px; }
+  #f-panel .btn { width: auto; margin: 0; padding: 0 18px; font-size: 16px; }
+  #msg-panel { font-size: 14px; font-weight: 700; min-height: 1.2em; margin-top: 6px; color: #bfe6e8; }
+  #msg-panel.mal { color: #ffb4a3; }
+  .qr-panel { display: none; }
+
+  #qr-flot { position: absolute; z-index: 3; right: 16px; bottom: 16px; width: 170px; padding: 12px; background: #fffdf8; color: var(--texto);
+    border-radius: 16px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); cursor: pointer; transition: all .5s cubic-bezier(.2,.8,.2,1); display: none; }
+  #qr-flot .t { font-family: 'DM Serif Display', serif; font-size: 15px; line-height: 1.1; margin-top: 8px; }
+  #qr-flot.grande { right: 50%; bottom: 50%; transform: translate(50%, 50%); width: min(420px, 60vh); padding: 26px; }
+  #qr-flot.grande .t { font-size: 26px; margin-top: 14px; }
+  .qr img, .qr canvas { width: 100% !important; height: auto !important; display: block; }
+
+  /* Pantallas anchas (notebook / proyector): panel al costado */
+  @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+    #vivo { flex-direction: row; }
+    #panel { width: 340px; height: 100%; overflow: auto; padding: 22px 20px; box-shadow: -8px 0 24px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+    #f-panel { flex-direction: column; }
+    #f-panel textarea { height: 120px; font-size: 18px; }
+    #f-panel .btn { padding: 14px; }
+    .qr-panel { display: block; margin-top: auto; padding-top: 20px; text-align: center; }
+    .qr-panel .qr { background: #fffdf8; padding: 12px; border-radius: 14px; max-width: 220px; margin: 0 auto; }
+    .qr-panel p { font-size: 14px; line-height: 1.4; opacity: .85; margin: 10px 0 0; }
+    #vivo.sin-panel #qr-flot { display: block; }
+  }
+  #aviso { position: absolute; z-index: 5; left: 50%; top: 12px; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: rgba(179,65,47,.92); color: #fff; font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- =================== INICIO =================== -->
+<section id="inicio">
+  <div class="cab">
+    <img src="img/logo-arco.png" alt="">
+    <div class="nombre">La Casa del Señor<small>La Dehesa</small></div>
+  </div>
+  <main>
+    <h1>¿Qué hizo Dios en tu vida este <span class="anio">2026</span>?</h1>
+    <p class="sub">Escríbelo en una frase. Es anónimo y aparecerá en vivo junto a lo que escriben todos, para que entre todos nos demos aliento.</p>
+    <div class="tarjeta">
+      <form id="f-inicio">
+        <textarea maxlength="140" placeholder="Ej: Me sostuvo en un año difícil" aria-label="Lo que Dios hizo en tu vida"></textarea>
+        <div class="fila"><span>Anónimo</span><span class="cuenta">0 / 140</span></div>
+        <div class="error"></div>
+        <button class="btn" type="submit">Enviar</button>
+      </form>
+    </div>
+    <button class="btn-sec" id="ver">Ver lo que todos están escribiendo →</button>
+    <div class="versiculo">«Grandes cosas ha hecho Jehová con nosotros; estaremos alegres.»<small>Salmo 126:3</small></div>
+  </main>
+</section>
+
+<!-- =================== EN VIVO =================== -->
+<section id="vivo" hidden>
+  <div id="escena">
+    <canvas id="lienzo"></canvas>
+    <div id="herr">
+      <button class="chip llenar" id="b-llenar" hidden title="Llenar el árbol con las frases en espera (L o Espacio)">🌱 <span class="lbl">Llenar el árbol</span> <span class="n"></span></button>
+      <button class="chip escribir" id="abrir" title="Escribir otra frase (P)">✍️ <span class="lbl">Escribir otra frase</span></button>
+      <button class="chip" id="b-descargar" title="Descargar imagen (D)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <span class="lbl">Descargar</span>
+      </button>
+      <button class="chip" id="b-full" title="Pantalla completa (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+    <div id="qr-flot" title="Clic para agrandar o achicar">
+      <div class="qr" id="qr2"></div>
+      <div class="t">Escanea y cuéntanos qué hizo Dios en tu vida</div>
+    </div>
+    <div id="aviso" hidden>Sin conexión… reintentando</div>
+  </div>
+  <aside id="panel">
+    <div class="panel-cab">
+      <b>✍️ Agrega otra frase</b>
+      <button class="ocultar" id="b-ocultar" type="button">Ocultar ✕</button>
+    </div>
+    <form id="f-panel">
+      <textarea maxlength="140" placeholder="¿Qué más hizo Dios este año?" aria-label="Otra cosa que Dios hizo"></textarea>
+      <button class="btn" type="submit">Enviar</button>
+    </form>
+    <div id="msg-panel"></div>
+    <div class="qr-panel">
+      <div class="qr" id="qr1"></div>
+      <p>Escanea con tu celular para escribir lo que Dios hizo en tu vida.</p>
+    </div>
+  </aside>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+const C = window.MURO_CONFIG || {};
+const ANIO = C.ANIO || 2026;
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo');
+const LOCAL = !DEMO && !C.API_URL;
+const CLAVE = params.get('clave') || '';
+if (CLAVE) document.body.classList.add('admin');
+// ESCRITURA_PUBLICA: false -> nadie escribe desde el celular; la página abre directo en el árbol.
+const SOLO_VER = C.ESCRITURA_PUBLICA === false;
+if (SOLO_VER) { document.body.classList.add('solo-ver'); if (location.hash !== '#en-vivo') history.replaceState(null, '', location.pathname + location.search + '#en-vivo'); }
+document.querySelectorAll('.anio').forEach(e => e.textContent = ANIO);
+const $ = (s, el = document) => el.querySelector(s);
+
+/* =============================================================
+   Envío de frases (compartido por el inicio y el panel)
+   ============================================================= */
+const limpiar = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+async function enviarFrase(t) {
+  if (LOCAL || DEMO) {
+    const id = 'l' + Date.now().toString(36);
+    if (LOCAL) { const l = JSON.parse(localStorage.getItem('muro-local') || '[]'); l.push({ id, texto: t }); localStorage.setItem('muro-local', JSON.stringify(l)); }
+    return id;
+  }
+  const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'agregar', texto: t }) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || 'error');
+  return d.id;
+}
+
+// Formulario de inicio
+const fi = $('#f-inicio'), tai = $('textarea', fi);
+tai.addEventListener('input', () => { $('.cuenta', fi).textContent = tai.value.length + ' / 140'; $('.error', fi).textContent = ''; });
+fi.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = limpiar(tai.value), b = $('button', fi);
+  if (t.length < 2) { $('.error', fi).textContent = 'Escribe algo antes de enviar 🙂'; tai.focus(); return; }
+  b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const id = await enviarFrase(t);
+    tai.value = ''; $('.cuenta', fi).textContent = '0 / 140';
+    irAVivo({ id, texto: t });
+  } catch (_) { $('.error', fi).textContent = 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.'; }
+  finally { b.disabled = false; b.textContent = 'Enviar'; }
+});
+$('#ver').addEventListener('click', () => irAVivo(null));
+
+// Formulario del panel (en vivo)
+const fp = $('#f-panel'), tap = $('textarea', fp), msg = $('#msg-panel');
+fp.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = limpiar(tap.value), b = $('button', fp);
+  if (t.length < 2) { msg.className = 'mal'; msg.textContent = 'Escribe algo antes de enviar 🙂'; tap.focus(); return; }
+  b.disabled = true; msg.className = ''; msg.textContent = 'Enviando…';
+  try {
+    const id = await enviarFrase(t);
+    tap.value = ''; msg.textContent = '¡Enviada! Mírala aparecer ✨ Puedes escribir otra.';
+    agregarPropia({ id, texto: t });
+  } catch (_) { msg.className = 'mal'; msg.textContent = 'No se pudo enviar. Inténtalo de nuevo.'; }
+  finally { b.disabled = false; }
+});
+tap.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fp.requestSubmit(); } });
+
+/* =============================================================
+   Navegación inicio <-> en vivo
+   ============================================================= */
+const vivo = $('#vivo');
+let motor = null; // se crea la primera vez que se entra a "en vivo"
+let pendiente = null;
+function irAVivo(propia) {
+  if (propia) pendiente = propia;
+  if (location.hash !== '#en-vivo') location.hash = 'en-vivo'; else mostrarVista();
+}
+function mostrarVista() {
+  const enVivo = location.hash === '#en-vivo';
+  $('#inicio').hidden = enVivo; vivo.hidden = !enVivo;
+  document.body.style.overflow = enVivo ? 'hidden' : '';
+  if (enVivo) {
+    if (!motor) motor = iniciarMotor();
+    motor.then(m => { m.ajustar(); if (pendiente) { m.agregarPropia(pendiente); pendiente = null; } });
+  }
+}
+function agregarPropia(f) { if (motor) motor.then(m => m.agregarPropia(f)); }
+addEventListener('hashchange', mostrarVista);
+
+// Panel: ocultar / mostrar
+function ponerPanel(abierto) {
+  vivo.classList.toggle('sin-panel', !abierto);
+  try { localStorage.setItem('muro-panel', abierto ? '1' : '0'); } catch (_) {}
+  if (motor) motor.then(m => m.ajustar());
+}
+$('#b-ocultar').addEventListener('click', () => ponerPanel(false));
+$('#abrir').addEventListener('click', () => { ponerPanel(true); setTimeout(() => tap.focus(), 50); });
+try { if (localStorage.getItem('muro-panel') === '0') vivo.classList.add('sin-panel'); } catch (_) {}
+if (SOLO_VER) vivo.classList.add('sin-panel');
+
+// QR (para el proyector)
+const urlForm = C.URL_FORMULARIO || (location.origin + location.pathname);
+for (const id of ['qr1', 'qr2']) {
+  try { new QRCode(document.getElementById(id), { text: urlForm, width: 512, height: 512, colorDark: '#2a2020', colorLight: '#fffdf8', correctLevel: QRCode.CorrectLevel.M }); }
+  catch (_) { document.getElementById(id).textContent = urlForm; }
+}
+$('#qr-flot').addEventListener('click', () => $('#qr-flot').classList.toggle('grande'));
+
+mostrarVista();
+
+/* =============================================================
+   MOTOR DE DIBUJO
+   ============================================================= */
+async function iniciarMotor() {
+const CELDA = 6;
+const TAU = Math.PI * 2;
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOutBack = t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mezcla(a, b, t) { const A = hex(a), B = hex(b); t = clamp(t, 0, 1); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
+function lienzoNuevo(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const medidor = lienzoNuevo(1, 1).getContext('2d');
+function envolver(texto, font, maxW) {
+  medidor.font = font;
+  const lineas = []; let actual = '';
+  for (const p of texto.split(' ')) {
+    const prueba = actual ? actual + ' ' + p : p;
+    if (actual && medidor.measureText(prueba).width > maxW) { lineas.push(actual); actual = p; } else actual = prueba;
+  }
+  if (actual) lineas.push(actual);
+  return { lineas, ancho: Math.max(...lineas.map(l => medidor.measureText(l).width)) };
+}
+function cargarImg(src) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; }); }
+function tenir(img, color, w, h, endurecer) {
+  const c = lienzoNuevo(Math.round(w || img.width), Math.round(h || img.height));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  if (endurecer) { const d = x.getImageData(0, 0, c.width, c.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = clamp((d.data[i] - 105) * 5, 0, 255); x.putImageData(d, 0, 0); }
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+const escalaDe = x => x.getTransform().a;
+
+await Promise.all(['400 40px "DM Serif Display"', 'italic 400 40px "DM Serif Display"', '800 40px Nunito', '700 40px Nunito', '600 40px Lora', 'italic 600 40px Lora']
+  .map(f => document.fonts.load(f).catch(() => null)));
+const [imgArco, imgSimbolo] = await Promise.all([cargarImg('img/logo-arco.png'), cargarImg('img/logo-simbolo.png')]);
+
+/* ---------- temas (colores y versículo de cada figura) ---------- */
+const TEMAS = {
+  arbol: {
+    versiculo: 'Será como árbol plantado junto a corrientes de aguas, que da su fruto en su tiempo.', cita: 'Salmo 1:3',
+    fondo: ['#f7efdc', '#6a8a45'], verso: '#4f6b34', titulo: '#43342c', icono: '#574547', pie: 'rgba(67,52,44,.8)', pieV: '#fff8e8',
+    colores: ['#fff8ea', '#fff8ea', '#fff3d6', '#fbe3a4', '#e8f1cf', '#ffe1c7'], serif: true,
+    sombra: 'rgba(10,24,6,.85)', brillo: 'rgba(255,205,100,1)', unidad: ['fruto', 'frutos'],
+  },
+  ebenezer: {
+    versiculo: 'Hasta aquí nos ayudó Jehová.', cita: '1 Samuel 7:12',
+    fondo: ['#2a2320', '#4b3b2f'], verso: '#e6cfa8', titulo: '#f4ead8', icono: '#f4ead8', pie: 'rgba(244,234,216,.75)',
+    colores: ['#3b2f27'], piedras: ['#ddd0b8', '#cbbfa8', '#e6dac4', '#c2b59d', '#d6c6aa', '#cdbfa3', '#bfb4a3'], brillo: null,
+  },
+  logo: {
+    versiculo: 'Grandes cosas ha hecho Jehová con nosotros; estaremos alegres.', cita: 'Salmo 126:3',
+    fondo: ['#5a4648', '#3c2f31'], verso: '#9fd6d9', titulo: '#f7f1e6', icono: '#f7f1e6', pie: 'rgba(247,241,230,.7)',
+    colores: ['#ffffff', '#f3e9d8', '#9fd6d9', '#cfe9ea', '#e8c9a0', '#ffffff'], brillo: 'rgba(159,214,217,1)',
+  },
+};
+const iconos = {}; for (const k in TEMAS) iconos[k] = tenir(imgArco, TEMAS[k].icono);
+
+/* =============================================================
+   Escena del árbol: cielo, cerros, prado, río, árbol y frutos
+   ============================================================= */
+const COPA_H = [[960,430,280],[760,360,200],[1160,360,200],[960,290,165],[580,500,210],[1340,500,210],[800,565,195],[1120,565,195],[960,590,200],[420,565,150],[1500,565,150]];
+const COPA_V = [[540,860,370],[320,690,220],[760,690,220],[540,590,200],[250,960,225],[830,960,225],[540,1150,300],[300,1180,210],[780,1180,210]];
+const ESC_H = { W: 1920, H: 1080, copa: COPA_H, tronco: { x: 960, base: 992, arriba: 640, ancho: 44 }, horizonte: 858,
+  rio: [[1580, 860, 6], [1470, 884, 22], [1310, 924, 52], [1340, 978, 96], [1240, 1040, 160], [1170, 1130, 250]],
+  sol: [960, 250, 900], hoja: 1, fruto: 17, semilla: 11 };
+const ESC_V = { W: 1080, H: 1920, copa: COPA_V, tronco: { x: 540, base: 1800, arriba: 1300, ancho: 50 }, horizonte: 1655,
+  rio: [[830, 1657, 6], [770, 1690, 22], [900, 1745, 60], [860, 1820, 120], [940, 1960, 240]],
+  sol: [540, 560, 1000], hoja: 1.1, fruto: 19, semilla: 23 };
+
+function pathCirculos(x, lista, d = 0) { x.beginPath(); for (const [cx, cy, r] of lista) { x.moveTo(cx + r + d, cy); x.arc(cx, cy, r + d, 0, TAU); } }
+
+// Curva suave que pasa por puntos [x, y, ancho]
+function catmull(pts, n) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < n; s++) {
+      const t = s / n, t2 = t * t, t3 = t2 * t;
+      const f = k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+      out.push([f(0), f(1), f(2)]);
+    }
+  }
+  out.push(pts[pts.length - 1].slice());
+  return out;
+}
+// Bordes de una cinta (río) vista en perspectiva: el ancho vertical se aplasta.
+function cinta(m) {
+  const L = [], R = [];
+  m.forEach((p, i) => {
+    const a = m[Math.max(0, i - 1)], b = m[Math.min(m.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len * 0.32, k = p[2] / 2;
+    L.push([p[0] + nx * k, p[1] + ny * k]); R.push([p[0] - nx * k, p[1] - ny * k]);
+  });
+  return [L, R];
+}
+function polilinea(x, pts) { x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); }
+
+// Rama cónica a lo largo de una curva cuadrática
+function rama(x, p0, p1, p2, w0, w1) {
+  const N = 16, L = [], R = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, mt = 1 - t;
+    const px = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0], py = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+    const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]), dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    const len = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2;
+    L.push([px - dy / len * w, py + dx / len * w]); R.push([px + dy / len * w, py - dx / len * w]);
+  }
+  x.beginPath(); polilinea(x, L); for (let i = R.length - 1; i >= 0; i--) x.lineTo(R[i][0], R[i][1]); x.closePath(); x.fill();
+}
+
+function cerro(x, y0, amp, seed, color, W, H) {
+  const r = rng(seed), f = [0.0018 + r() * 0.002, 0.004 + r() * 0.004, 0.011 + r() * 0.01], p = [r() * 6, r() * 6, r() * 6];
+  x.beginPath(); x.moveTo(-3000, H + 3000);
+  for (let X = -3000; X <= W + 3000; X += 12) {
+    const s = 0.55 * Math.sin(X * f[0] + p[0]) + 0.3 * Math.sin(X * f[1] + p[1]) + 0.15 * Math.sin(X * f[2] + p[2]);
+    x.lineTo(X, y0 - amp * (0.5 + 0.5 * s));
+  }
+  x.lineTo(W + 3000, H + 3000); x.closePath(); x.fillStyle = color; x.fill();
+}
+
+function generarRamas(S) {
+  const r = rng(S.semilla * 7 + 1), T = S.tronco, out = [];
+  S.copa.forEach(([cx, cy, cr], i) => {
+    const dx = cx - T.x, dy = cy - T.arriba;
+    const fin = [T.x + dx * .88 + (r() - .5) * 30, T.arriba + dy * .88 - cr * .1];
+    const ini = [T.x + clamp(dx * .04, -12, 12), T.arriba + 30];
+    const ctrl = [T.x + dx * .3 + (r() - .5) * 50, T.arriba + dy * .62 + 20];
+    const w0 = clamp(T.ancho * .95 * (cr / 280), 12, T.ancho * .9), w1 = Math.max(4, w0 * .32);
+    out.push([ini, ctrl, fin, w0, w1]);
+    const dir = Math.atan2(fin[1] - ctrl[1], fin[0] - ctrl[0]);
+    for (let k = 0; k < 5; k++) {
+      const ang = dir + (r() - .5) * 2.6, L = cr * (.3 + .4 * r());
+      const e2 = [fin[0] + Math.cos(ang) * L, fin[1] + Math.sin(ang) * L];
+      const c2 = [(fin[0] + e2[0]) / 2 + (r() - .5) * 30, (fin[1] + e2[1]) / 2 + (r() - .5) * 30];
+      out.push([fin, c2, e2, w1, 1.6]);
+      for (let j = 0; j < 2; j++) {
+        const a3 = ang + (r() - .5) * 1.8, L3 = L * (.3 + .35 * r()), t = .45 + r() * .4;
+        const s3 = [fin[0] + (e2[0] - fin[0]) * t, fin[1] + (e2[1] - fin[1]) * t], e3 = [s3[0] + Math.cos(a3) * L3, s3[1] + Math.sin(a3) * L3];
+        out.push([s3, [(s3[0] + e3[0]) / 2, (s3[1] + e3[1]) / 2 - 6], e3, w1 * .5, 1]);
+      }
+    }
+  });
+  return out;
+}
+
+// Una capa de follaje: grumos con volumen (degradado) cubiertos de hojitas.
+const CAPAS = [
+  { osc: '#1a2f15', cla: '#3a5626', dens: 1.0, rc: 64, borde: true, l0: -.05, hojas: .55 },
+  { osc: '#24401b', cla: '#7fa04a', dens: 1.05, rc: 50, borde: true, l0: 0, hojas: 1 },
+  { osc: '#3f6a29', cla: '#c4d77f', dens: .42, rc: 34, borde: false, l0: .12, hojas: 1, arriba: true },
+];
+function follaje(x, S, n) {
+  const cfg = CAPAS[n], r = rng(S.semilla * 31 + n * 17), NB = 9, sh = S.hoja;
+  const top = Math.min(...S.copa.map(c => c[1] - c[2])), bot = Math.max(...S.copa.map(c => c[1] + c[2]));
+  const dentroDeOtro = (gx, gy, yo, prof) => S.copa.some((c, j) => j !== yo && Math.hypot(gx - c[0], gy - c[1]) < c[2] - prof);
+  const grumos = [];
+  S.copa.forEach(([cx, cy, cr], j) => {
+    const nn = Math.round(cr * cr / (cfg.rc * cfg.rc) * cfg.dens * 1.3);
+    for (let i = 0; i < nn; i++) { const a = r() * TAU, d = Math.sqrt(r()) * cr * .9; grumos.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d, cfg.rc * (.7 + .6 * r()), false]); }
+    if (cfg.borde) {
+      const m = Math.round(TAU * cr / (cfg.rc * 1.05));
+      for (let i = 0; i < m; i++) {
+        const a = i / m * TAU + r() * .25, gx = cx + Math.cos(a) * cr * .97, gy = cy + Math.sin(a) * cr * .97;
+        if (!dentroDeOtro(gx, gy, j, cfg.rc)) grumos.push([gx, gy, cfg.rc * (.55 + .4 * r()), true]);
+      }
+    }
+  });
+  const luz = (gx, gy) => .62 - (gy - top) / (bot - top) * .62 + (S.tronco.x - gx) / S.W * .3 + cfg.l0;
+  let lista = grumos;
+  if (cfg.arriba) lista = grumos.filter(g => luz(g[0], g[1]) > .38 && r() < .8);
+  lista.sort((a, b) => a[1] - b[1]);
+  let rutas = Array.from({ length: NB }, () => new Path2D());
+  const vaciar = () => { rutas.forEach((p, b) => { x.fillStyle = mezcla(cfg.osc, cfg.cla, (b + .5) / NB); x.fill(p); }); rutas = Array.from({ length: NB }, () => new Path2D()); };
+  lista.forEach(([gx, gy, gr, borde], i) => {
+    const gl = luz(gx, gy) + (r() - .5) * .16;
+    const g = x.createRadialGradient(gx - gr * .35, gy - gr * .42, gr * .08, gx, gy, gr * 1.05);
+    g.addColorStop(0, mezcla(cfg.osc, cfg.cla, gl + .28)); g.addColorStop(1, mezcla(cfg.osc, cfg.cla, gl - .38));
+    x.fillStyle = g; x.beginPath(); x.arc(gx, gy, gr, 0, TAU); x.fill();
+    const nh = Math.round(gr * (borde ? 1.5 : 1.05) * cfg.hojas);
+    for (let k = 0; k < nh; k++) {
+      const a = r() * TAU, u = Math.sqrt(r()), rr = gr * (.2 + .9 * u);
+      const px = gx + Math.cos(a) * rr, py = gy + Math.sin(a) * rr;
+      const ll = gl - (Math.cos(a) * .55 + Math.sin(a) * .8) * .34 * u + (r() - .5) * .3;
+      const b = clamp(Math.floor(clamp(ll, 0, .999) * NB), 0, NB - 1);
+      const len = (5 + r() * 4.5) * sh, rot = r() * Math.PI;
+      rutas[b].moveTo(px + Math.cos(rot) * len, py + Math.sin(rot) * len);
+      rutas[b].ellipse(px, py, len, len * .42, rot, 0, TAU);
+    }
+    if (i % 12 === 11) vaciar();
+  });
+  vaciar();
+}
+
+function pintarEscena(x, G) {
+  const S = G.esc, W = S.W, H = S.H, hz = S.horizonte, T = S.tronco;
+  const r = rng(S.semilla);
+  // cielo
+  let g = x.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, '#f6eedb'); g.addColorStop(.55, '#f6e3bd'); g.addColorStop(1, '#f0cf9c');
+  x.fillStyle = g; x.fillRect(-3000, -3000, W + 6000, hz + 3002);
+  // sol y rayos
+  const [sx, sy, sr] = S.sol;
+  x.save(); x.translate(sx, sy);
+  for (let k = 0; k < 9; k++) {
+    const a = -Math.PI / 2 + (k - 4) * .3 + (r() - .5) * .12, ab = .035 + r() * .04, L = 2200;
+    const gg = x.createRadialGradient(0, 0, 0, 0, 0, L); gg.addColorStop(0, 'rgba(255,248,225,.22)'); gg.addColorStop(1, 'rgba(255,248,225,0)');
+    x.fillStyle = gg; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, L, a + Math.PI - ab, a + Math.PI + ab); x.closePath(); x.fill();
+  }
+  x.restore();
+  g = x.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  g.addColorStop(0, 'rgba(255,244,210,.95)'); g.addColorStop(.3, 'rgba(255,228,170,.5)'); g.addColorStop(1, 'rgba(255,220,160,0)');
+  x.fillStyle = g; x.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+  // cerros
+  cerro(x, hz - 4, 110, S.semilla + 3, 'rgba(184,196,172,.8)', W, H);
+  cerro(x, hz + 2, 55, S.semilla + 9, 'rgba(146,170,122,.95)', W, H);
+  // prado
+  g = x.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#a6bb7a'); g.addColorStop(1, '#5f7f3d');
+  x.fillStyle = g; x.fillRect(-3000, hz, W + 6000, H - hz + 3000);
+  for (const [tono, n] of [['rgba(60,90,32,.35)', 1300], ['rgba(170,195,115,.32)', 900], ['rgba(85,115,45,.3)', 900]]) {
+    x.strokeStyle = tono; x.lineWidth = 1.7; x.beginPath();
+    for (let i = 0; i < n; i++) {
+      const y = hz + 4 + Math.pow(r(), .7) * (H + 30 - hz), px = -300 + r() * (W + 600), per = (y - hz) / (H - hz);
+      const L = 3 + per * 18 * (.6 + r()), lean = (r() - .5) * L * .7;
+      x.moveTo(px, y); x.quadraticCurveTo(px + lean * .3, y - L * .6, px + lean, y - L);
+    }
+    x.stroke();
+  }
+  // río ("junto a corrientes de aguas")
+  const m = S.rioM || (S.rioM = catmull(S.rio, 16)), [L, R] = cinta(m);
+  x.beginPath(); polilinea(x, L); for (let i = R.length - 1; i >= 0; i--) x.lineTo(R[i][0], R[i][1]); x.closePath();
+  g = x.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#e3eee4'); g.addColorStop(.25, '#9fcfcb'); g.addColorStop(.7, '#4f9da1'); g.addColorStop(1, '#357d84');
+  x.fillStyle = g; x.fill();
+  x.lineWidth = 3; x.strokeStyle = 'rgba(70,88,42,.5)'; x.beginPath(); polilinea(x, L); x.stroke(); x.beginPath(); polilinea(x, R); x.stroke();
+  x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); polilinea(x, L.map(p => [p[0], p[1] + 2])); x.stroke();
+  // sombra de la copa en el suelo
+  const ancho = Math.max(...S.copa.map(c => c[0] + c[2])) - Math.min(...S.copa.map(c => c[0] - c[2]));
+  x.save(); x.translate(T.x + 20, T.base + 2); x.scale(1, .1);
+  g = x.createRadialGradient(0, 0, 0, 0, 0, ancho * .45); g.addColorStop(0, 'rgba(30,50,18,.5)'); g.addColorStop(1, 'rgba(30,50,18,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, ancho * .45, 0, TAU); x.fill(); x.restore();
+  // follaje del fondo
+  follaje(x, S, 0);
+  // raíces y tronco
+  const a = T.ancho, b = T.base, t = T.arriba, cx = T.x;
+  x.fillStyle = '#3e2b1d';
+  for (const [d, len, w] of [[-1, 95, .55], [1, 105, .55], [-.5, 55, .35], [.6, 60, .35]])
+    rama(x, [cx + d * a * .5, b - 22], [cx + d * (a * .8 + len * .45), b - 6], [cx + d * (a + len), b + 5], a * w, 3);
+  x.save();
+  x.beginPath();
+  x.moveTo(cx - a * 1.55, b + 6);
+  x.bezierCurveTo(cx - a * .8, b - 6, cx - a * .62, b - (b - t) * .3, cx - a * .56, b - (b - t) * .55);
+  x.bezierCurveTo(cx - a * .5, b - (b - t) * .8, cx - a * .44, t + 20, cx - a * .36, t - 40);
+  x.lineTo(cx + a * .36, t - 40);
+  x.bezierCurveTo(cx + a * .44, t + 20, cx + a * .52, b - (b - t) * .8, cx + a * .6, b - (b - t) * .55);
+  x.bezierCurveTo(cx + a * .66, b - (b - t) * .3, cx + a * .85, b - 6, cx + a * 1.6, b + 6);
+  x.closePath();
+  g = x.createLinearGradient(cx - a * 1.2, 0, cx + a * 1.2, 0);
+  g.addColorStop(0, '#5c4231'); g.addColorStop(.28, '#86664a'); g.addColorStop(.62, '#4f3828'); g.addColorStop(1, '#2a1c13');
+  x.fillStyle = g; x.fill(); x.clip();
+  x.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const bx = cx + (r() - .5) * a * 1.3, y0 = t - 40 + r() * (b - t) * .3, y1 = y0 + (b - t) * (.3 + r() * .6);
+    x.strokeStyle = r() < .7 ? 'rgba(28,18,10,.4)' : 'rgba(170,135,95,.25)'; x.lineWidth = 1.2 + r() * 2.4;
+    x.beginPath(); x.moveTo(bx, y0); x.bezierCurveTo(bx + (r() - .5) * 10, y0 + (y1 - y0) * .3, bx + (r() - .5) * 10, y0 + (y1 - y0) * .7, bx + (r() - .5) * 6, y1); x.stroke();
+  }
+  x.restore();
+  // ramas
+  const ramas = G.ramas || (G.ramas = generarRamas(S));
+  x.fillStyle = '#3f2c1e'; for (const [p0, p1, p2, w0, w1] of ramas) rama(x, p0, p1, p2, w0, w1);
+  x.fillStyle = 'rgba(140,108,75,.45)';
+  for (const [p0, p1, p2, w0, w1] of ramas) if (w0 > 6) rama(x, [p0[0] - w0 * .18, p0[1]], [p1[0] - w0 * .15, p1[1]], [p2[0] - w1 * .15, p2[1]], w0 * .35, w1 * .3);
+  // follaje principal y luces
+  follaje(x, S, 1);
+  follaje(x, S, 2);
+  // Dentro de la copa las hojas se desenfocan (como una foto con fondo borroso): menos ruido detrás de las frases.
+  if ('filter' in x) {
+    const k = escalaDe(x);
+    x.save(); pathCirculos(x, S.copa, -34); x.clip();
+    x.setTransform(1, 0, 0, 1, 0, 0); x.filter = `blur(${Math.max(1, 4.5 * k)}px)`;
+    x.drawImage(x.canvas, 0, 0); x.restore();
+  }
+  // sombra suave dentro de la copa para que las frases se lean bien (sobre todo en el proyector)
+  {
+    const [fx, fy] = G.foco, rad = ancho * .55;
+    x.save(); pathCirculos(x, S.copa, -8); x.clip();
+    x.translate(fx, fy); x.scale(1, .78);
+    const v = x.createRadialGradient(0, 0, 0, 0, 0, rad);
+    const o = estilo === 'pergamino' ? .55 : 1;
+    v.addColorStop(0, `rgba(10,26,6,${.64 * o})`); v.addColorStop(.6, `rgba(10,26,6,${.48 * o})`); v.addColorStop(1, `rgba(10,26,6,${.1 * o})`);
+    x.fillStyle = v; x.fillRect(-rad * 1.3, -rad * 1.6, rad * 2.6, rad * 3.2); x.restore();
+  }
+  // matas de pasto al pie del tronco
+  x.lineWidth = 2; x.lineCap = 'round';
+  for (const tono of ['rgba(55,85,30,.75)', 'rgba(120,150,70,.7)']) {
+    x.strokeStyle = tono; x.beginPath();
+    for (let i = 0; i < 90; i++) {
+      const px = cx + (r() - .5) * a * 5, y = b + 2 + r() * 12, L = 8 + r() * 16, lean = (r() - .5) * 14;
+      x.moveTo(px, y); x.quadraticCurveTo(px + lean * .3, y - L * .6, px + lean, y - L);
+    }
+    x.stroke();
+  }
+}
+
+// Brillos que corren por el río (se dibujan en cada cuadro)
+function animarAgua(x, G, t) {
+  const S = G.esc, m = S.rioM; if (!m) return;
+  if (!S.brillos) { const r = rng(S.semilla + 99); S.brillos = Array.from({ length: 46 }, () => ({ u: r(), off: (r() - .5) * .75, ph: r() * TAU, sp: .00002 + r() * .00002, l: .1 + r() * .14 })); }
+  x.lineCap = 'round';
+  for (const b of S.brillos) {
+    const u = (b.u + t * b.sp) % 1, f = u * (m.length - 1), i = Math.floor(f), q = f - i, p = m[i], p2 = m[Math.min(m.length - 1, i + 1)];
+    const px = p[0] + (p2[0] - p[0]) * q, py = p[1] + (p2[1] - p[1]) * q, w = p[2] + (p2[2] - p[2]) * q;
+    const al = (.35 + .4 * Math.sin(t * .0021 + b.ph)) * clamp(u * 8, 0, 1) * clamp((1 - u) * 8, 0, 1);
+    if (al <= .02) continue;
+    const len = w * b.l, cx = px + b.off * w;
+    x.strokeStyle = `rgba(255,255,248,${al.toFixed(3)})`; x.lineWidth = 1 + w / 80;
+    x.beginPath(); x.moveTo(cx - len / 2, py); x.lineTo(cx + len / 2, py); x.stroke();
+  }
+}
+
+/* ---------- frutos ---------- */
+// Granadas: forma algo irregular, corona de sépalos, piel moteada y brillo mate (nada de esferas de adorno).
+const COLORES_FRUTO = [
+  { piel: ['#c4553f', '#9c2f27', '#5a1712'], mancha: 'rgba(214,160,92,.55)' },
+  { piel: ['#b8483a', '#8a2622', '#4d1210'], mancha: 'rgba(200,120,80,.4)' },
+  { piel: ['#d07a4e', '#a6452f', '#62221a'], mancha: 'rgba(222,178,104,.6)' },
+  { piel: ['#ad3c3a', '#7e1f24', '#470f14'], mancha: 'rgba(190,110,90,.35)' },
+  { piel: ['#c9925a', '#9b5a34', '#5c3018'], mancha: 'rgba(206,170,96,.55)' },
+];
+const spritesFruto = COLORES_FRUTO.map(({ piel: [cla, base, osc], mancha }, n) => {
+  const s = 128, c = lienzoNuevo(s, s), x = c.getContext('2d'), r = rng(31 + n * 7);
+  const cx = 64, cy = 74, R = 40, ph = r() * TAU;
+  const forma = () => { x.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, rr = R * (1 + .035 * Math.sin(5 * a + ph) + .02 * Math.sin(3 * a)); const px = cx + Math.cos(a) * rr * 1.04, py = cy + Math.sin(a) * rr * (Math.sin(a) < 0 ? .9 : 1); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); };
+  x.fillStyle = 'rgba(20,12,6,.22)'; x.beginPath(); x.ellipse(cx + 4, cy + 6, R, R * .95, 0, 0, TAU); x.fill();
+  forma(); let g = x.createRadialGradient(cx - 14, cy - 16, 4, cx + 4, cy + 6, R * 1.15);
+  g.addColorStop(0, cla); g.addColorStop(.55, base); g.addColorStop(1, osc); x.fillStyle = g; x.fill();
+  x.save(); forma(); x.clip();
+  g = x.createRadialGradient(cx - 18 + r() * 10, cy - 8 + r() * 10, 2, cx - 14, cy - 4, R * .8); g.addColorStop(0, mancha); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 140; i++) { x.fillStyle = r() < .5 ? 'rgba(255,225,180,.16)' : 'rgba(60,15,10,.16)'; x.beginPath(); x.arc(cx + (r() - .5) * R * 2, cy + (r() - .5) * R * 2, .6 + r() * 1.4, 0, TAU); x.fill(); }
+  x.strokeStyle = 'rgba(60,15,10,.18)'; x.lineWidth = 2;
+  for (const d of [-.45, .1, .55]) { x.beginPath(); x.moveTo(cx + d * R, cy - R * .85); x.quadraticCurveTo(cx + d * R * 1.5, cy, cx + d * R * .8, cy + R * .95); x.stroke(); }
+  g = x.createRadialGradient(cx - 16, cy - 20, 1, cx - 16, cy - 20, 18); g.addColorStop(0, 'rgba(255,240,220,.32)'); g.addColorStop(1, 'rgba(255,240,220,0)');
+  x.fillStyle = g; x.fillRect(0, 0, s, s);
+  x.restore();
+  const ty = cy - R * .86;
+  g = x.createLinearGradient(0, ty - 22, 0, ty + 4); g.addColorStop(0, '#d0836a'); g.addColorStop(1, osc);
+  x.fillStyle = g; x.beginPath(); x.moveTo(cx - 9, ty + 4); x.lineTo(cx - 8, ty - 9); x.lineTo(cx + 8, ty - 9); x.lineTo(cx + 9, ty + 4); x.closePath(); x.fill();
+  x.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * .42, bx = cx + (i - 2.5) * 3.4, by = ty - 8;
+    x.moveTo(bx - 2.6, by + 1); x.lineTo(bx + Math.cos(a) * 12, by + Math.sin(a) * 12); x.lineTo(bx + 2.6, by + 1);
+  }
+  x.fillStyle = osc; x.fill();
+  x.strokeStyle = 'rgba(30,8,5,.35)'; x.lineWidth = 1; x.stroke();
+  return c;
+});
+// Hojita junto al pedúnculo
+function hojita(x, lado, tam) {
+  x.save(); x.rotate(lado * .9); x.scale(tam, tam);
+  const g = x.createLinearGradient(0, 0, 0, -22); g.addColorStop(0, '#2f4d20'); g.addColorStop(1, '#6f8f3e');
+  x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(7, -10, 0, -24); x.quadraticCurveTo(-7, -10, 0, 0); x.fill();
+  x.strokeStyle = 'rgba(200,220,150,.45)'; x.lineWidth = .8; x.beginPath(); x.moveTo(0, -1); x.lineTo(0, -21); x.stroke();
+  x.restore();
+}
+const chispa = (() => {
+  const c = lienzoNuevo(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,252,230,1)'); g.addColorStop(.25, 'rgba(255,224,140,.75)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
+})();
+
+function dibujarFrutos(x, ahora, final) {
+  for (const it of items) {
+    if (it.fx === undefined || it.fcx === undefined) continue;
+    let s = 1;
+    if (!final) { const e = ahora - it.espera; if (e < 0) continue; s = e < 700 ? Math.max(0, easeOutBack(e / 700)) : 1; }
+    const fr = it.fr, d = fr * 2.9;
+    x.save(); x.translate(final ? it.fx : it.fcx, (final ? it.fy : it.fcy) - fr * 1.05);
+    if (!final && !reducido) x.rotate(Math.sin(ahora / 1300 + (it.h % 628) / 100) * .06);
+    x.scale(s, s);
+    if (!final && it.propia) { const p = .55 + .45 * Math.sin(ahora / 400); x.globalAlpha = .55 + .35 * p; x.drawImage(chispa, -d * 1.1, -d * .45, d * 2.2, d * 2.2); x.globalAlpha = 1; }
+    x.rotate(((it.h >> 5) % 9 - 4) * .05);
+    x.strokeStyle = '#3a2716'; x.lineWidth = fr * .14; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -fr * .5); x.quadraticCurveTo(fr * .1, -fr * .1, 0, fr * .25); x.stroke();
+    if (it.h % 3) hojita(x, (it.h % 2) ? 1 : -1, fr / 22);
+    x.drawImage(spritesFruto[it.h % spritesFruto.length], -d / 2, -d * .05, d, d);
+    x.restore();
+  }
+}
+
+/* ---------- encabezados ---------- */
+function cabH(x, G, T, n) {
+  x.drawImage(iconos[G.simbolo], 60, 40, 96, 90);
+  x.fillStyle = T.titulo; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = '400 52px "DM Serif Display"'; x.fillText('La Casa del Señor', 178, 94);
+  x.font = '800 22px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '6px';
+  x.globalAlpha = .8; x.fillText('LA DEHESA', 181, 128); x.globalAlpha = 1;
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.font = '700 21px Nunito'; x.fillStyle = T.pie; x.fillText(textoCuenta(n), 181, 160);
+  const fv = 'italic 400 34px "DM Serif Display"', e = envolver('«' + T.versiculo + '»', fv, 760);
+  x.font = fv; x.fillStyle = T.verso; x.textAlign = 'right';
+  e.lineas.forEach((l, i) => x.fillText(l, 1860, 76 + i * 40));
+  x.font = '800 20px Nunito'; x.globalAlpha = .85; x.fillText(T.cita.toUpperCase(), 1860, 80 + e.lineas.length * 40); x.globalAlpha = 1;
+}
+function cabV(x, G, T, n) {
+  x.drawImage(iconos[G.simbolo], 50, 50, 92, 86);
+  x.fillStyle = T.titulo; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = '400 56px "DM Serif Display"'; x.fillText('La Casa del Señor', 162, 104);
+  x.font = '800 24px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '6px';
+  x.globalAlpha = .8; x.fillText('LA DEHESA', 165, 142); x.globalAlpha = 1;
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
+  const fv = 'italic 400 38px "DM Serif Display"', e = envolver('«' + T.versiculo + '»', fv, 940);
+  x.font = fv; x.fillStyle = T.verso; x.textAlign = 'center';
+  e.lineas.forEach((l, i) => x.fillText(l, 540, 236 + i * 46));
+  x.font = '800 22px Nunito'; x.globalAlpha = .85; x.fillText(T.cita.toUpperCase(), 540, 242 + e.lineas.length * 46); x.globalAlpha = 1;
+  x.save(); x.font = '800 30px Nunito'; x.textAlign = 'left'; x.fillStyle = T.pieV || T.pie;
+  if (T.sombra) { x.shadowColor = T.sombra; x.shadowBlur = 10 * escalaDe(x); }
+  x.fillText(textoCuenta(n), 56, 1884); x.restore();
+}
+const textoCuenta = n => { const u = T.unidad || ['testimonio', 'testimonios']; return n === 0 ? `Lo que Dios hizo en ${ANIO}` : `${n} ${n === 1 ? u[0] : u[1]} de lo que Dios hizo en ${ANIO}`; };
+
+/* ---------- logo y piedras (sin cambios) ---------- */
+const ARCO = { x0: 510, x1: 1410, top: 190, bottom: 1040, r: 450, c: 28 };
+function pathArco(x) {
+  const a = ARCO; x.beginPath(); x.moveTo(a.x0, a.top + a.r); x.arc(960, a.top + a.r, a.r, Math.PI, 0);
+  x.lineTo(a.x1, a.bottom - a.c); x.quadraticCurveTo(a.x1, a.bottom, a.x1 - a.c, a.bottom);
+  x.lineTo(a.x0 + a.c, a.bottom); x.quadraticCurveTo(a.x0, a.bottom, a.x0, a.bottom - a.c); x.closePath();
+}
+const SIM = { x: 491.8, y: 171.5, w: 942.6, h: 893.1 };
+const simboloTenido = tenir(imgSimbolo, '#6cc0c5', SIM.w * 2, SIM.h * 2, true);
+
+const GEOS = {
+  'arbol-h': { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 475], fsBase: 42, escala0: 1.1, esc: ESC_H,
+    forma: x => { pathCirculos(x, COPA_H, -26); x.fill(); }, reservas: [[0, 0, 1920, 172], [1560, 720, 360, 360], [0, 900, 720, 180]],
+    decor: pintarEscena, anim: animarAgua, cab: cabH },
+  'arbol-v': { simbolo: 'arbol', W: 1080, H: 1920, tipo: 'mascara', foco: [540, 900], fsBase: 48, escala0: 1.1, esc: ESC_V,
+    forma: x => { pathCirculos(x, COPA_V, -26); x.fill(); }, reservas: [[0, 0, 1080, 395], [700, 0, 380, 430]],
+    decor: pintarEscena, anim: animarAgua, cab: cabV },
+  'logo-h': { simbolo: 'logo', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 650], fsBase: 44, escala0: 1.1,
+    forma: x => {
+      pathArco(x); x.fill(); x.globalCompositeOperation = 'destination-out'; pathArco(x); x.lineWidth = 26; x.stroke();
+      for (const [dx, dy] of [[0,0],[8,0],[-8,0],[0,8],[0,-8],[6,6],[-6,6],[6,-6],[-6,-6]]) x.drawImage(imgSimbolo, SIM.x + dx, SIM.y + dy, SIM.w, SIM.h);
+    },
+    reservas: [[0, 0, 1920, 172], [1560, 720, 360, 360]],
+    decor: (x) => { pathArco(x); x.fillStyle = 'rgba(255,255,255,.06)'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.22)'; x.stroke(); x.drawImage(simboloTenido, SIM.x, SIM.y, SIM.w, SIM.h); },
+    cab: cabH },
+  'ebenezer-h': { simbolo: 'ebenezer', W: 1920, H: 1080, tipo: 'filas', escala0: 1.25, suelo: 1000, techo: 250, cx: 900,
+    decor: (x) => {
+      const g = x.createRadialGradient(960, 760, 50, 960, 760, 900); g.addColorStop(0, 'rgba(255,205,140,.16)'); g.addColorStop(1, 'rgba(255,205,140,0)');
+      x.fillStyle = g; x.fillRect(0, 150, 1920, 930);
+      x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(900, 1006, 720, 22, 0, 0, Math.PI * 2); x.fill();
+    }, cab: cabH },
+};
+
+/* ---------- máscaras ---------- */
+function rasterizar(G, dibujo, reservas) {
+  const c = lienzoNuevo(G.GW, G.GH), x = c.getContext('2d'); x.scale(1 / CELDA, 1 / CELDA); x.fillStyle = '#fff';
+  dibujo(x);
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
+  for (const r of reservas) x.fillRect(...r);
+  const d = x.getImageData(0, 0, G.GW, G.GH).data, m = new Uint8Array(G.GW * G.GH), lista = [];
+  for (let i = 0; i < G.GW * G.GH; i++) if (d[i * 4 + 3] > 160) { m[i] = 1; lista.push(i); }
+  return [m, lista];
+}
+function prepararGeo(G) {
+  if (G.listo) return G;
+  G.GW = G.W / CELDA; G.GH = G.H / CELDA; G.ocupado = new Uint8Array(G.GW * G.GH);
+  if (G.tipo === 'mascara') {
+    const [m, lista] = rasterizar(G, G.forma, G.reservas); G.m = m;
+    const [fx, fy] = G.foco, clave = new Float32Array(G.GW * G.GH);
+    for (const i of lista) { const dx = (i % G.GW) * CELDA - fx, dy = (Math.floor(i / G.GW) * CELDA - fy) * 1.2; clave[i] = Math.sqrt(dx * dx + dy * dy) + (hash('c' + i) % 1000) / 1000 * 70; }
+    G.orden = Int32Array.from(lista).sort((a, b) => clave[a] - clave[b]);
+  }
+  if (G.esc) {
+    const [fol, folLista] = rasterizar(G, x => { pathCirculos(x, G.esc.copa, 4); x.fill(); }, G.reservas);
+    G.fol = fol; G.folLista = folLista; G.frOc = new Uint8Array(G.GW * G.GH);
+  }
+  G.listo = true; return G;
+}
+
+/* ---------- estado ---------- */
+// Estilo de las frases en el árbol: 'copa' (texto claro sobre la copa oscurecida) o 'pergamino' (tarjetitas colgando).
+let estilo = params.get('estilo') || C.ESTILO || 'copa';
+if (!['copa', 'pergamino'].includes(estilo)) estilo = 'copa';
+const pergamino = () => estilo === 'pergamino' && !!(G && G.esc);
+let simbolo = params.get('simbolo') || C.SIMBOLO || 'arbol';
+if (!TEMAS[simbolo]) simbolo = 'arbol';
+let T = TEMAS[simbolo], G = null, escala = 1;
+const items = [], porId = new Map(), recientes = new Map();
+let capaSucia = true, fondoSucio = true, primera = true;
+
+function medir(it) {
+  const largo = it.texto.length;
+  if (G.tipo === 'filas') {
+    const f = clamp(1.15 - largo / 260, 0.85, 1.1) * [0.92, 1, 1.08][it.h % 3];
+    it.fs = 30 * escala * f; it.font = `800 ${it.fs}px Nunito`;
+    const e = envolver(it.texto, it.font, it.fs * 11);
+    it.lineas = e.lineas; it.w = e.ancho + it.fs * 1.5; it.h2 = e.lineas.length * it.fs * 1.15 + it.fs * 1.05;
+  } else {
+    // Tamaños más parejos en el árbol para que todas se lean; más variados en las otras figuras.
+    const f = G.esc ? clamp(1.22 - largo / 150, 0.78, 1.12) * [0.94, 1, 1.07, 1.15][it.h % 4]
+                    : clamp(1.3 - largo / 120, 0.65, 1.2) * [0.85, 1, 1.15, 1.35][it.h % 4];
+    it.fs = G.fsBase * escala * f * (it.ajuste || 1);
+    it.font = T.serif ? `${it.h % 7 === 0 ? 'italic ' : ''}600 ${it.fs}px Lora` : `800 ${it.fs}px Nunito`;
+    it.lh = it.fs * (T.serif ? 1.12 : 1.05);
+    const e = envolver(it.texto, it.font, it.fs * (pergamino() ? 7.5 : 8.5));
+    it.lineas = e.lineas; it.tw = e.ancho; it.th = e.lineas.length * it.lh;
+    if (pergamino()) { it.px = it.fs * .5; it.py = it.fs * .32; it.w = it.tw + it.px * 2 + it.fs * .25; it.h2 = it.th + it.py * 2 + it.fs * .45; }
+    else { it.w = it.tw + it.fs * 0.2; it.h2 = it.th; }
+  }
+  it.color = pergamino() ? ['#3a2a1c', '#3a2a1c', '#46361f', '#3f5224', '#6e2a20'][(it.h >>> 3) % 5]
+           : (G.esc ? ['#fff8ea', '#fff8ea', '#fff8ea', '#fff8ea', '#f6dc98'][(it.h >>> 3) % 5] : T.colores[(it.h >>> 3) % T.colores.length]);
+}
+
+/* ---------- motor de máscara ---------- */
+function cabe(gx, gy, cw, ch) {
+  if (gx < 0 || gy < 0 || gx + cw > G.GW || gy + ch > G.GH) return false;
+  for (let y = gy; y < gy + ch; y++) { const f = y * G.GW; for (let x = gx; x < gx + cw; x++) if (!G.m[f + x] || G.ocupado[f + x]) return false; }
+  return true;
+}
+function marcar(it, v) { for (let y = it.gy; y < it.gy + it.ch; y++) G.ocupado.fill(v, y * G.GW + it.gx, y * G.GW + it.gx + it.cw); }
+function colocar(it) {
+  const gap = it.fs * (G.esc ? 0.5 : 0.3); // más aire entre frases en el árbol
+  const cw = Math.ceil((it.w + gap) / CELDA), ch = Math.ceil((it.h2 + gap * 0.6) / CELDA); it.cw = cw; it.ch = ch;
+  for (let k = 0; k < G.orden.length; k++) {
+    const i = G.orden[k], gx = (i % G.GW) - (cw >> 1), gy = Math.floor(i / G.GW) - (ch >> 1);
+    if (cabe(gx, gy, cw, ch)) {
+      it.gx = gx; it.gy = gy; it.tx = (gx + cw / 2) * CELDA; it.ty = (gy + ch / 2) * CELDA;
+      marcar(it, 1); it.puesto = true; return true;
+    }
+  }
+  return false;
+}
+function colocarAjustando(it) { for (const aj of [1, 0.82, 0.68, 0.56]) { it.ajuste = aj; medir(it); if (colocar(it)) return true; } return false; }
+function layoutMascara(completo) {
+  if (!completo) {
+    G.ocupado.fill(0); for (const it of items) if (it.puesto) marcar(it, 1);
+    let ok = true; for (const it of items) if (!it.puesto && !colocarAjustando(it)) { ok = false; break; }
+    if (ok) return; escala *= 0.9;
+  }
+  for (let n = 0; n < 40; n++) {
+    G.ocupado.fill(0); let ok = true;
+    for (const it of items) { it.puesto = false; if (!colocarAjustando(it)) { ok = false; break; } }
+    if (ok || escala < 0.15) return; escala *= 0.9;
+  }
+}
+
+/* ---------- frutos: uno por frase, en los huecos del follaje ---------- */
+function colocarFrutos() {
+  if (!G.esc) return;
+  const GW = G.GW, GH = G.GH; G.frOc.fill(0);
+  const libre = (fx, fy, fr, sep) => {
+    const r0 = Math.ceil(fr * sep / CELDA), cx = Math.round(fx / CELDA), cy = Math.round(fy / CELDA);
+    if (!G.fol[cy * GW + cx]) return false;
+    for (let y = cy - r0; y <= cy + r0; y++) for (let x = cx - r0; x <= cx + r0; x++) {
+      if (x < 0 || y < 0 || x >= GW || y >= GH) return false;
+      if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > r0 * r0) continue;
+      const i = y * GW + x; if (G.ocupado[i] || G.frOc[i]) return false;
+    }
+    return true;
+  };
+  const marcarF = it => {
+    const r0 = Math.ceil(it.fr * 1.25 / CELDA), cx = Math.round(it.fx / CELDA), cy = Math.round(it.fy / CELDA);
+    for (let y = Math.max(0, cy - r0); y <= Math.min(GH - 1, cy + r0); y++) for (let x = Math.max(0, cx - r0); x <= Math.min(GW - 1, cx + r0); x++) G.frOc[y * GW + x] = 1;
+  };
+  for (const it of items) if (it.fx !== undefined) { if (libre(it.fx, it.fy, it.fr, 1.05)) marcarF(it); else it.fx = undefined; }
+  for (const it of items) {
+    if (it.fx !== undefined) continue;
+    const r = rng(it.h ^ 0x5bd1e995); it.fr = G.esc.fruto * (.85 + .3 * r());
+    let ok = false;
+    // Primero se busca un lugar pegado a su frase (así la granada nace junto al texto que se está leyendo).
+    if (it.tx !== undefined) {
+      for (const d of [1.25, 1.7, 2.3, 3.2]) {
+        const a0 = r() * TAU;
+        for (let k = 0; k < 18 && !ok; k++) {
+          const a = a0 + k / 18 * TAU, fx = it.tx + Math.cos(a) * (it.w / 2 + it.fr * d), fy = it.ty + Math.sin(a) * (it.h2 / 2 + it.fr * d);
+          if (libre(fx, fy, it.fr, 1.05)) { it.fx = fx; it.fy = fy; ok = true; }
+        }
+        if (ok) break;
+      }
+    }
+    for (const sep of [1.3, 1.05]) {
+      if (ok) break;
+      for (let k = 0; k < 260 && !ok; k++) {
+        let i = G.folLista[Math.floor(r() * G.folLista.length)];
+        const i2 = G.folLista[Math.floor(r() * G.folLista.length)];
+        if (r() < .65 && i2 > i) i = i2; // índices mayores = más abajo: las granadas cuelgan
+        const fx = (i % GW) * CELDA + CELDA / 2, fy = Math.floor(i / GW) * CELDA + CELDA / 2;
+        if (libre(fx, fy, it.fr, sep)) { it.fx = fx; it.fy = fy; ok = true; }
+      }
+      if (ok) break;
+    }
+    if (ok) marcarF(it);
+  }
+}
+
+/* ---------- motor de filas (piedras) ---------- */
+function layoutFilas() {
+  const anchoFila = y => 480 + 860 * clamp((y - G.techo) / (G.suelo - G.techo), 0, 1);
+  const intentar = () => {
+    for (const it of items) medir(it);
+    const gap = 10 * escala; let yBase = G.suelo, i = 0;
+    while (i < items.length) {
+      const maxW = anchoFila(yBase), fila = []; let w = 0;
+      while (i < items.length) { const it = items[i], nw = w + (fila.length ? gap : 0) + it.w; if (fila.length && nw > maxW) break; fila.push(it); w = nw; i++; }
+      const alto = Math.max(...fila.map(it => it.h2));
+      if (yBase - alto < G.techo) return false;
+      let x = G.cx - w / 2;
+      for (const it of fila) { it.tx = x + it.w / 2; it.ty = yBase - it.h2 / 2; x += it.w + gap; it.puesto = true; }
+      yBase -= alto - 4 * escala;
+    }
+    return true;
+  };
+  for (let n = 0; n < 60; n++) { if (intentar() || escala < 0.15) return; escala *= 0.93; }
+}
+
+function relayout(completo) {
+  const antes = new Map(items.map(it => [it.id, it.fs]));
+  if (G.tipo === 'filas') layoutFilas(); else layoutMascara(completo);
+  colocarFrutos();
+  for (const it of items) {
+    const fa = antes.get(it.id);
+    if (it.cx === undefined) { it.cx = it.tx; it.cy = G.tipo === 'filas' ? it.ty - 160 : it.ty; it.sc = G.tipo === 'filas' ? 1 : 1.45; it.a = 0; }
+    else if (G.tipo !== 'filas' && Math.hypot(it.tx - it.cx, it.ty - it.cy) > 24) {
+      // Reacomodo: en vez de cruzarse por la pantalla, la frase se desvanece y renace en su nuevo lugar.
+      it.cx = it.tx; it.cy = it.ty; it.a = 0; it.sc = 1.12; it.reaparece = performance.now() + 120 + (hash(it.id) % 500);
+    }
+    else if (fa && fa !== it.fs) it.sc *= fa / it.fs;
+  }
+  capaSucia = true;
+}
+
+/* ---------- sincronizar ---------- */
+const DUR_VUELO = 700; // luz previa antes de que aparezca la frase
+function nuevoItem(f, propia) {
+  const ahora = performance.now();
+  const it = { id: String(f.id), texto: limpiar(f.texto), propia: !!propia, espera: ahora + DUR_VUELO, vuelo: true, quieto: false };
+  it.h = hash(it.id + it.texto); items.push(it); porId.set(it.id, it); return it;
+}
+// Frases en espera (vienen de los papeles) y cola de las que se están soltando al árbol una a una.
+let enEspera = [], pausado = false, tRevelar = 0;
+const cola = new Map();
+function sincronizar(listaTodas) {
+  enEspera = listaTodas.filter(f => f.espera && !cola.has(String(f.id)));
+  const lista = listaTodas.filter(f => !f.espera && !cola.has(String(f.id)));
+  botonLlenar();
+  let cambio = false; const vistos = new Set(), nuevos = [];
+  for (const f of lista) { const id = String(f.id); vistos.add(id); if (!porId.has(id)) { nuevos.push(nuevoItem(f)); cambio = true; } }
+  const ahora = Date.now();
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (!vistos.has(it.id) && !(recientes.get(it.id) > ahora - 20000)) { porId.delete(it.id); items.splice(i, 1); cambio = true; }
+  }
+  if (cambio) relayout(false);
+  if (primera && nuevos.length) {
+    // Primera carga: aparecen desde el centro hacia afuera, sin vuelo.
+    const [fx, fy] = G.foco || [G.W / 2, G.H / 2], t0 = performance.now() + 250;
+    nuevos.sort((a, b) => Math.hypot(a.tx - fx, a.ty - fy) - Math.hypot(b.tx - fx, b.ty - fy))
+      .forEach((it, i) => { it.vuelo = false; it.espera = t0 + i * Math.min(70, 2200 / nuevos.length); });
+  }
+  primera = false;
+}
+const bLlenar = $('#b-llenar');
+function botonLlenar() {
+  const n = cola.size || enEspera.length;
+  bLlenar.hidden = !CLAVE && !DEMO || n === 0;
+  $('.lbl', bLlenar).textContent = !cola.size ? 'Llenar el árbol' : pausado ? 'Seguir' : 'Pausar';
+  bLlenar.firstChild.textContent = !cola.size ? '🌱 ' : pausado ? '▶️ ' : '⏸️ ';
+  $('.n', bLlenar).textContent = n;
+}
+async function llenar() {
+  if (cola.size) { pausado = !pausado; botonLlenar(); if (!pausado) soltarSiguiente(); return; }
+  const lote = enEspera.slice(); if (!lote.length) return;
+  bLlenar.disabled = true;
+  try {
+    if (DEMO) lote.forEach(f => demoReveladas.add(String(f.id)));
+    else {
+      const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'revelar', ids: lote.map(f => f.id), clave: CLAVE }) });
+      const d = await r.json(); if (!d.ok) throw new Error(d.error);
+    }
+  } catch (_) { bLlenar.disabled = false; alert('No se pudieron soltar las frases. Revisa la conexión e inténtalo de nuevo.'); return; }
+  bLlenar.disabled = false;
+  for (const f of lote) cola.set(String(f.id), f);
+  enEspera = []; pausado = false; soltarSiguiente();
+}
+function soltarSiguiente() {
+  clearTimeout(tRevelar);
+  if (pausado || !cola.size) { botonLlenar(); return; }
+  const [id, f] = cola.entries().next().value; cola.delete(id);
+  recientes.set(id, Date.now());
+  if (!porId.has(id)) { nuevoItem(f); relayout(false); }
+  botonLlenar();
+  tRevelar = setTimeout(soltarSiguiente, C.INTERVALO_REVELAR || 1800);
+}
+bLlenar.addEventListener('click', llenar);
+function agregarPropia(f) {
+  if (!f || porId.has(String(f.id))) return;
+  recientes.set(String(f.id), Date.now());
+  nuevoItem(f, true); relayout(false);
+}
+
+/* ---------- dibujo ---------- */
+function piedra(x, it) {
+  const r = rng(it.h ^ 0x9e37), n = 16, pts = [], w = it.w / 2, h = it.h2 / 2;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), j = 1 + (r() - .5) * .08;
+    pts.push([Math.sign(c) * Math.pow(Math.abs(c), .55) * w * j, Math.sign(s) * Math.pow(Math.abs(s), .55) * h * j]);
+  }
+  x.beginPath();
+  for (let k = 0; k <= n; k++) { const p = pts[k % n], q = pts[(k + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; if (k === 0) x.moveTo(mx, my); else x.quadraticCurveTo(p[0], p[1], mx, my); }
+  x.closePath();
+  const base = T.piedras[it.h % T.piedras.length];
+  const g = x.createLinearGradient(0, -h, 0, h); g.addColorStop(0, '#f3eadb'); g.addColorStop(.35, base); g.addColorStop(1, base);
+  x.fillStyle = g; x.fill();
+  const s2 = x.createLinearGradient(0, -h, 0, h); s2.addColorStop(.5, 'rgba(0,0,0,0)'); s2.addColorStop(1, 'rgba(60,40,25,.22)');
+  x.fillStyle = s2; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(55,40,30,.45)'; x.stroke();
+}
+const DUR_BRILLO = 3500, DUR_PROPIA = 8000;
+// Tarjetita de pergamino colgada de un hilo, levemente girada.
+function tarjeta(x, it, k, sc, brillo) {
+  const w = it.tw + it.px * 2, h = it.th + it.py * 2, r = it.fs * .28, y = it.fs * .2;
+  x.rotate(((it.h % 9) - 4) * .006);
+  x.strokeStyle = 'rgba(70,52,32,.85)'; x.lineWidth = Math.max(1, it.fs * .06);
+  x.beginPath(); x.moveTo(-w * .18, y - h / 2 + 2); x.lineTo(0, y - h / 2 - it.fs * .42); x.lineTo(w * .18, y - h / 2 + 2); x.stroke();
+  x.save();
+  x.shadowColor = brillo > 0 ? T.brillo : 'rgba(20,30,10,.55)'; x.shadowBlur = (brillo > 0 ? 30 * brillo : it.fs * .35) * k * sc; x.shadowOffsetY = brillo > 0 ? 0 : it.fs * .1 * k * sc;
+  const g = x.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, '#fdf7e8'); g.addColorStop(1, '#efe0bf');
+  x.fillStyle = g; x.beginPath(); x.roundRect(-w / 2, y - h / 2, w, h, r); x.fill();
+  x.restore();
+  x.strokeStyle = 'rgba(140,105,60,.45)'; x.lineWidth = Math.max(1, it.fs * .05); x.beginPath(); x.roundRect(-w / 2, y - h / 2, w, h, r); x.stroke();
+  x.fillStyle = 'rgba(70,52,32,.9)'; x.beginPath(); x.arc(0, y - h / 2 + it.fs * .14, it.fs * .07, 0, TAU); x.fill();
+}
+function dibujarItem(x, it, ahora, final) {
+  const a = final ? 1 : it.a; if (a <= 0.01) return;
+  const k = escalaDe(x);
+  x.save(); x.translate(final ? it.tx : it.cx, final ? it.ty : it.cy);
+  const sc = final ? 1 : it.sc; x.scale(sc, sc); x.globalAlpha = a;
+  if (G.tipo === 'filas') piedra(x, it);
+  x.font = it.font; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const lh = G.tipo === 'filas' ? it.fs * 1.15 : it.lh, y0 = -((it.lineas.length - 1) * lh) / 2 + (pergamino() ? it.fs * .2 : 0);
+  const dur = it.propia ? DUR_PROPIA : DUR_BRILLO, edad = ahora - it.espera;
+  if (pergamino()) {
+    tarjeta(x, it, k, sc, !final && T.brillo && edad < dur ? 1 - edad / dur : 0);
+    x.fillStyle = it.color;
+    it.lineas.forEach((l, i) => x.fillText(l, 0, y0 + i * lh + it.fs * 0.04));
+    x.restore(); return;
+  }
+  if (T.sombra) { x.shadowColor = T.sombra; x.shadowBlur = Math.max(2, it.fs * .22) * k * sc; x.shadowOffsetY = it.fs * .04 * k; }
+  if (!final && T.brillo && edad < dur) {
+    const q = 1 - edad / dur;
+    x.shadowColor = T.brillo; x.shadowBlur = (it.propia ? 34 : 24) * q * k + (T.sombra ? it.fs * .22 * k * (1 - q) : 0); x.shadowOffsetY = 0;
+  }
+  x.fillStyle = G.tipo === 'filas' ? T.colores[0] : it.color;
+  it.lineas.forEach((l, i) => x.fillText(l, 0, y0 + i * lh + it.fs * 0.04));
+  x.restore();
+}
+
+/* ---------- lienzo, capas y orientación ---------- */
+const escena = $('#escena'), lienzo = $('#lienzo'), ctx = lienzo.getContext('2d');
+const capaFondo = lienzoNuevo(1, 1), capaTexto = lienzoNuevo(1, 1);
+let vista = { k: 1, ox: 0, oy: 0, r: 1 };
+function elegirGeo() {
+  const w = escena.clientWidth, h = escena.clientHeight;
+  const vertical = h > w * 1.05;
+  vivo.classList.toggle('vertical', vertical); vivo.classList.toggle('horizontal', !vertical);
+  const clave = simbolo + '-' + (vertical && GEOS[simbolo + '-v'] ? 'v' : 'h');
+  if (!G || G !== GEOS[clave]) {
+    G = prepararGeo(GEOS[clave]); escala = G.escala0; fondoSucio = true;
+    for (const it of items) { it.puesto = false; it.cx = undefined; it.tx = undefined; it.fx = undefined; it.fcx = undefined; it.ajuste = 1; }
+    relayout(true);
+  }
+}
+function ajustar() {
+  if (vivo.hidden) return;
+  elegirGeo();
+  const dpr = window.devicePixelRatio || 1;
+  const r = Math.min(dpr * 1.5, 3); // algo más de resolución para poder hacer zoom en el celular
+  const w = escena.clientWidth, h = escena.clientHeight;
+  const W = Math.max(1, Math.round(w * r)), H = Math.max(1, Math.round(h * r));
+  if (W !== lienzo.width || H !== lienzo.height) {
+    lienzo.width = capaFondo.width = capaTexto.width = W; lienzo.height = capaFondo.height = capaTexto.height = H;
+    fondoSucio = true;
+  }
+  const k = Math.min(W / G.W, H / G.H);
+  vista = { k, ox: (W - G.W * k) / 2, oy: (H - G.H * k) / 2, r };
+  capaSucia = true;
+}
+new ResizeObserver(ajustar).observe(escena);
+
+function pintarFondo(x, k, ox, oy) {
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, x.canvas.height); g.addColorStop(0, T.fondo[0]); g.addColorStop(1, T.fondo[1]);
+  x.fillStyle = g; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+  x.setTransform(k, 0, 0, k, ox, oy);
+  G.decor(x, G);
+}
+// Capa con el encabezado y las frases que ya están quietas (se vuelve a pintar solo cuando algo cambia).
+function pintarCapaTexto() {
+  const x = capaTexto.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, capaTexto.width, capaTexto.height);
+  x.setTransform(vista.k, 0, 0, vista.k, vista.ox, vista.oy);
+  const ahora = performance.now();
+  for (const it of items) if (it.tx !== undefined && it.quieto) dibujarItem(x, it, ahora, false);
+  G.cab(x, G, T, items.length);
+}
+
+// Luces que suben y la semilla de luz que vuela desde las raíces hasta su fruto
+let motas = null;
+function dibujarLuces(x, ahora) {
+  const S = G.esc; if (!S) return;
+  if (!reducido) {
+    if (!motas) { const r = rng(7); motas = Array.from({ length: 7 }, () => ({ x: r(), sp: .012 + r() * .018, ph: r(), amp: 10 + r() * 30, s: 6 + r() * 10 })); }
+    const top = Math.min(...S.copa.map(c => c[1] - c[2])), bot = S.tronco.base;
+    const x0 = Math.min(...S.copa.map(c => c[0] - c[2])), x1 = Math.max(...S.copa.map(c => c[0] + c[2]));
+    for (const m of motas) {
+      const p = (m.ph + ahora * m.sp / 1000) % 1, y = bot - p * (bot - top + 60), px = x0 + m.x * (x1 - x0) + Math.sin(ahora / 1700 + m.ph * 9) * m.amp;
+      x.globalAlpha = Math.sin(p * Math.PI) * .55; x.drawImage(chispa, px - m.s, y - m.s, m.s * 2, m.s * 2);
+    }
+    x.globalAlpha = 1;
+  }
+  // La frase nueva no viaja: se enciende una luz cálida justo donde va a aparecer y ahí brota.
+  for (const it of items) {
+    if (!it.vuelo || it.tx === undefined) continue;
+    const resta = it.espera - ahora;
+    if (resta > DUR_VUELO || resta < -1400) continue;
+    const q = resta > 0 ? 1 - resta / DUR_VUELO : 1 - (-resta / 1400);   // sube y luego se apaga
+    const rw = it.w * .62 + 30, rh = it.h2 * .9 + 30;
+    x.globalAlpha = clamp(q, 0, 1) * .75;
+    x.drawImage(chispa, it.tx - rw, it.ty - rh, rw * 2, rh * 2);
+    x.globalAlpha = 1;
+  }
+}
+
+let ultimo = 0;
+function paso(ahora) {
+  requestAnimationFrame(paso);
+  if (vivo.hidden || !G) return;
+  let animando = false;
+  for (const it of items) {
+    if (it.tx === undefined) continue;
+    const v = G.tipo === 'filas' ? 0.09 : 0.1;
+    it.cx += (it.tx - it.cx) * v; it.cy += (it.ty - it.cy) * v;
+    if (it.fx !== undefined) {
+      if (it.fcx === undefined) { it.fcx = it.fx; it.fcy = it.fy; }
+      it.fcx += (it.fx - it.fcx) * .1; it.fcy += (it.fy - it.fcy) * .1;
+    }
+    if (ahora >= it.espera && ahora >= (it.reaparece || 0)) { it.sc += (1 - it.sc) * 0.12; it.a += (1 - it.a) * 0.08; }
+    const quieto = Math.abs(it.tx - it.cx) < 0.3 && Math.abs(it.ty - it.cy) < 0.3 && Math.abs(1 - it.sc) < 0.002 && it.a > 0.995 &&
+      ahora - it.espera > (it.propia ? DUR_PROPIA : DUR_BRILLO);
+    if (quieto !== it.quieto) { it.quieto = quieto; capaSucia = true; }
+    if (!quieto || (it.fcx !== undefined && Math.abs(it.fx - it.fcx) > .3) || ahora - it.espera < 1000) animando = true;
+  }
+  const ambiente = !!G.anim && !reducido;
+  if (!animando && !capaSucia && !fondoSucio && !(ambiente && ahora - ultimo > 33)) return;
+  ultimo = ahora;
+  const { k, ox, oy } = vista;
+  if (fondoSucio) { pintarFondo(capaFondo.getContext('2d'), k, ox, oy); fondoSucio = false; }
+  if (capaSucia) { pintarCapaTexto(); capaSucia = false; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(capaFondo, 0, 0);
+  ctx.setTransform(k, 0, 0, k, ox, oy);
+  if (G.anim) G.anim(ctx, G, reducido ? 0 : ahora);
+  if (G.esc) dibujarFrutos(ctx, ahora, false);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(capaTexto, 0, 0);
+  ctx.setTransform(k, 0, 0, k, ox, oy);
+  for (const it of items) if (it.tx !== undefined && !it.quieto) dibujarItem(ctx, it, ahora, false);
+  dibujarLuces(ctx, ahora);
+}
+
+function usarEstilo(nuevo) {
+  estilo = nuevo; fondoSucio = true;
+  for (const it of items) { it.puesto = false; it.ajuste = 1; }
+  escala = G.escala0; relayout(true);
+  for (const it of items) { it.cx = it.tx; it.cy = it.ty; }
+}
+function usarSimbolo(nombre) {
+  if (!TEMAS[nombre]) return;
+  simbolo = nombre; T = TEMAS[nombre]; G = null; ajustar();
+}
+
+/* ---------- datos ---------- */
+const MUESTRAS = ['Sanó a mi mamá', 'Me dio un nuevo trabajo', 'Restauró mi matrimonio', 'Nunca nos faltó el pan', 'Me sostuvo en el duelo', 'Nació mi nieta sana',
+  'Aprendí a confiar en Él', 'Volví a la iglesia', 'Mi hijo aceptó a Cristo', 'Paz en medio de la tormenta', 'Terminé mis estudios', 'Provisión cuando no había nada',
+  'Me libró de un accidente', 'Encontré una familia en esta iglesia', 'Fue fiel aunque yo no lo fui', 'Me enseñó a perdonar', 'Respondió una oración de años'];
+let demoN = 0;
+const demoReveladas = new Set();
+async function obtener() {
+  if (DEMO && params.has('espera')) {
+    const nv = parseInt(params.get('demo'), 10) || 0, ne = parseInt(params.get('espera'), 10) || 12;
+    const lista = Array.from({ length: nv }, (_, i) => ({ id: 'd' + i, texto: MUESTRAS[i % MUESTRAS.length] }));
+    for (let i = 0; i < ne; i++) { const id = 'e' + i; lista.push({ id, texto: MUESTRAS[(i + 5) % MUESTRAS.length], espera: !demoReveladas.has(id) }); }
+    return lista;
+  }
+  if (DEMO) { const tope = parseInt(params.get('demo'), 10) || 60; demoN = demoN ? Math.min(tope, demoN + 1) : Math.max(1, tope - 4); return Array.from({ length: demoN }, (_, i) => ({ id: 'd' + i, texto: MUESTRAS[i % MUESTRAS.length] })); }
+  if (LOCAL) { try { return JSON.parse(localStorage.getItem('muro-local') || '[]'); } catch (_) { return []; } }
+  const r = await fetch(C.API_URL + '?accion=listar' + (CLAVE ? '&clave=' + encodeURIComponent(CLAVE) : '') + '&_=' + Date.now());
+  const d = await r.json(); if (!d.ok) throw new Error(d.error || 'error'); return d.frases;
+}
+let fallos = 0;
+async function ciclo() {
+  if (!vivo.hidden) {
+    try { sincronizar(await obtener()); fallos = 0; $('#aviso').hidden = true; }
+    catch (_) { if (++fallos >= 3) $('#aviso').hidden = false; }
+  }
+  setTimeout(ciclo, DEMO ? 3000 : LOCAL ? 1000 : (C.INTERVALO_MS || 4000));
+}
+
+/* ---------- descargar ---------- */
+async function descargar() {
+  const c = lienzoNuevo(G.W * 2, G.H * 2), x = c.getContext('2d');
+  pintarFondo(x, 2, 0, 0);
+  if (G.anim) G.anim(x, G, 5000);
+  if (G.esc) dibujarFrutos(x, 0, true);
+  for (const it of items) if (it.tx !== undefined) dibujarItem(x, it, 0, true);
+  G.cab(x, G, T, items.length);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const nombre = `lo-que-dios-hizo-${ANIO}.png`;
+  const archivo = new File([blob], nombre, { type: 'image/png' });
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: `Lo que Dios hizo en ${ANIO}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+$('#b-descargar').addEventListener('click', descargar);
+function pantallaCompleta() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+$('#b-full').addEventListener('click', pantallaCompleta);
+if (!document.documentElement.requestFullscreen || /iPhone|iPod/i.test(navigator.userAgent)) $('#b-full').hidden = true;
+
+/* ---------- ocultar frases (solo con ?clave=) ---------- */
+lienzo.addEventListener('click', async (e) => {
+  if (!CLAVE) return;
+  const b = lienzo.getBoundingClientRect();
+  const lx = ((e.clientX - b.left) * vista.r - vista.ox) / vista.k, ly = ((e.clientY - b.top) * vista.r - vista.oy) / vista.k;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.tx === undefined || Math.abs(lx - it.tx) > it.w / 2 || Math.abs(ly - it.ty) > it.h2 / 2) continue;
+    if (!confirm('¿Ocultar esta frase para todos?\n\n«' + it.texto + '»')) return;
+    if (!LOCAL && !DEMO) {
+      try {
+        const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'ocultar', id: it.id, clave: CLAVE }) });
+        const d = await r.json(); if (!d.ok) { alert('No se pudo ocultar (' + (d.error || 'error') + ')'); return; }
+      } catch (_) { alert('No se pudo ocultar: sin conexión'); return; }
+    }
+    porId.delete(it.id); recientes.delete(it.id); items.splice(i, 1); relayout(false); return;
+  }
+});
+
+/* ---------- teclado (proyector) ---------- */
+addEventListener('keydown', (e) => {
+  if (vivo.hidden || /TEXTAREA|INPUT/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') usarSimbolo('ebenezer'); else if (k === '2') usarSimbolo('arbol'); else if (k === '3') usarSimbolo('logo');
+  else if (k === 'd') descargar(); else if (k === 'f') pantallaCompleta();
+  else if (k === 'q') $('#qr-flot').classList.toggle('grande');
+  else if (k === 'p') ponerPanel(vivo.classList.contains('sin-panel'));
+  else if (k === 'l' || k === ' ') { e.preventDefault(); if (!bLlenar.hidden) llenar(); }
+  else if (k === 'e' && G && G.esc) usarEstilo(estilo === 'copa' ? 'pergamino' : 'copa');
+});
+
+ajustar();
+requestAnimationFrame(paso);
+ciclo();
+const api = { ajustar, agregarPropia, sincronizar, usarSimbolo, items, get escala() { return escala; } };
+window.__muro = api;
+return api;
+}
+})();
+</script>
+</body>
+</html>
