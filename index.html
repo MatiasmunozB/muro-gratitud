@@ -757,9 +757,11 @@ const simboloTenido = tenir(imgSimbolo, '#6cc0c5', SIM.w * 2, SIM.h * 2, true);
    Escena fotográfica (img/escena.jpg, 1920×1080): la copa se mece con el viento,
    el río brilla, el sol late y la luz pasa del amanecer a la hora dorada a medida que cae cada frase.
    ============================================================= */
-const COPA_FOTO = [[900,330,190],[700,380,175],[1110,365,185],[560,470,145],[1265,450,160],[880,450,150],[465,540,95],[1375,520,105],[1000,255,125],[785,260,120],[720,575,105],[1090,570,110],[430,470,80],[1420,445,80]];
-const ESC_FOTO = { W: 1920, H: 1080, copa: COPA_FOTO, tronco: { x: 900, base: 720 }, fruto: 13, sol: [1655, 562],
-  rio: [[960,900],[1300,890],[1420,792],[1700,800],[1920,830],[1920,1080],[1600,1080],[1500,1005],[1200,992],[985,962]] };
+// Medidas sobre la foto llevada a 1920×1080 (escena de Nano Banana: copa entre x 440–1475 e y 170–660).
+const COPA_FOTO = [[960,420,255],[700,435,205],[1220,435,205],[565,505,125],[1355,505,125],[835,285,140],[1095,295,140],[960,560,150],[640,590,85],[1280,590,85]];
+const ESC_FOTO = { W: 1920, H: 1080, copa: COPA_FOTO, tronco: { x: 960, base: 745 }, fruto: 14, sol: [1720, 545],
+  viento: [425, 160, 1070, 520], reflejo: [1765, 860], agua: [1200, 1920, 740, 1080],
+  rio: [[1240,735],[1350,728],[1500,728],[1560,760],[1660,812],[1800,860],[1920,905],[1920,1080],[1500,1080],[1400,1030],[1290,960],[1190,900],[1210,830],[1260,790]] };
 const iconoClaro = tenir(imgArco, '#fff8ea');
 let luz = 1, luzObjetivo = 1;        // 0 = amanecer, 1 = hora dorada
 let fin = null;                      // cierre: tarjeta final tras la última frase
@@ -773,20 +775,21 @@ function animarFoto(x, G, t) {
   const S = G.esc;
   // 1) viento: la copa se mece en franjas finas (más arriba, más movimiento)
   if (t) {
-    const R = [330, 120, 1190, 560], N = 56, h = R[3] / N;
+    const R = S.viento, N = 56, h = R[3] / N, e = foto.width / G.W;   // e: la foto puede venir en más resolución que 1920
     for (let i = 0; i < N; i++) {
       const y = R[1] + i * h, f = Math.pow(1 - i / N, 1.3);
       const o = (Math.sin(t / 1500 + i * .16) + .6 * Math.sin(t / 2700 - i * .07)) * 1.5 * f;
-      if (Math.abs(o) > .05) x.drawImage(foto, R[0], y, R[2], h + 1, R[0] + o, y, R[2], h + 1);
+      if (Math.abs(o) > .05) x.drawImage(foto, R[0] * e, y * e, R[2] * e, (h + 1) * e, R[0] + o, y, R[2], h + 1);
     }
   }
   // 2) río: destellos que titilan, más intensos en el reflejo del sol
   if (!brillosAgua) {
     const r = rng(404);
     brillosAgua = Array.from({ length: 90 }, (_, i) => {
-      const enSol = i < 45, y = 815 + Math.pow(r(), .8) * 260;
-      const xx = enSol ? 1600 + (r() - .5) * (60 + (y - 800) * .7) : 1000 + r() * 920;
-      return { x: xx, y, len: 6 + r() * 22 * ((y - 780) / 300), ph: r() * TAU, sp: .0015 + r() * .003, sol: enSol };
+      const [ax0, ax1, ay0, ay1] = S.agua, [rx, ry] = S.reflejo, enSol = i < 45;
+      const y = enSol ? ry + Math.pow(r(), .8) * (ay1 - ry) : ay0 + Math.pow(r(), .8) * (ay1 - ay0);
+      const xx = enSol ? rx + (r() - .5) * (50 + (y - ry) * .9) : ax0 + r() * (ax1 - ax0);
+      return { x: xx, y, len: 6 + r() * 22 * ((y - ay0 + 40) / (ay1 - ay0)), ph: r() * TAU, sp: .0015 + r() * .003, sol: enSol };
     });
   }
   x.save(); x.beginPath(); polilinea(x, S.rio); x.closePath(); x.clip();
@@ -795,7 +798,7 @@ function animarFoto(x, G, t) {
     const a = Math.pow(.5 + .5 * Math.sin((t || 9000) * b.sp + b.ph), 3) * (b.sol ? .6 : .3) * (.35 + .65 * luz);
     if (a < .02) continue;
     const dx = Math.sin((t || 0) / 3200 + b.ph) * 5;
-    x.strokeStyle = `rgba(255,${b.sol ? 214 : 236},${b.sol ? 140 : 200},${a.toFixed(3)})`; x.lineWidth = 1.2 + (b.y - 800) / 150;
+    x.strokeStyle = `rgba(255,${b.sol ? 214 : 236},${b.sol ? 140 : 200},${a.toFixed(3)})`; x.lineWidth = 1.2 + Math.max(0, b.y - 760) / 150;
     x.beginPath(); x.moveTo(b.x + dx - b.len / 2, b.y); x.lineTo(b.x + dx + b.len / 2, b.y); x.stroke();
   }
   x.restore();
@@ -874,8 +877,8 @@ function dibujarFinal(x, ahora) {
 }
 
 const GEOS = {
-  'arbol-h': foto ? { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [900, 410], fsBase: 40, escala0: 1.1, esc: ESC_FOTO, foto: true, camara: true,
-    forma: x => { pathCirculos(x, COPA_FOTO, 14); x.fill(); }, reservas: [[0, 0, 720, 190], [1130, 0, 790, 200], [0, 940, 760, 140]],
+  'arbol-h': foto ? { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 430], fsBase: 40, escala0: 1.1, esc: ESC_FOTO, foto: true, camara: true,
+    forma: x => { pathCirculos(x, COPA_FOTO, -6); x.fill(); }, reservas: [[0, 0, 720, 190], [1130, 0, 790, 200], [0, 940, 760, 140]],
     decor: pintarFoto, anim: animarFoto, luz: luzFoto, cab: cabFoto, cabFija: true }
   : { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 475], fsBase: 42, escala0: 1.1, esc: ESC_H,
     forma: x => { pathCirculos(x, COPA_H, -26); x.fill(); }, reservas: [[0, 0, 1920, 172], [1560, 720, 360, 360], [0, 900, 720, 180]],
