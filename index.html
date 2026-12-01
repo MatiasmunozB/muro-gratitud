@@ -73,6 +73,9 @@
   .chip.llenar { background: #5f7f3d; font-size: 16px; padding: 12px 18px; }
   .chip.llenar:hover { background: #4d6a30; }
   .chip.llenar .n { background: rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; font-size: 14px; }
+  .chip.vol { padding: 6px 14px 6px 8px; gap: 8px; }
+  .chip.vol button { border: 0; background: none; color: #fff; font-size: 18px; padding: 2px 4px; line-height: 1; }
+  .chip.vol input { width: 110px; accent-color: #a9c46a; cursor: pointer; }
   #vivo.vertical .chip.llenar .lbl { display: inline; }
   /* Modo "solo ver": las frases vienen en papel, nadie escribe desde el celular */
   body.solo-ver #panel, body.solo-ver #abrir, body.solo-ver #qr-flot { display: none !important; }
@@ -144,6 +147,7 @@
     <canvas id="lienzo"></canvas>
     <div id="herr">
       <button class="chip llenar" id="b-llenar" hidden title="Llenar el árbol con las frases en espera (L o Espacio)">🌱 <span class="lbl">Llenar el árbol</span> <span class="n"></span></button>
+      <div class="chip vol" id="vol" hidden title="Volumen de la música (M silencia)"><button id="b-vol" type="button" aria-label="Silenciar">🔊</button><input id="r-vol" type="range" min="0" max="100" aria-label="Volumen"></div>
       <button class="chip escribir" id="abrir" title="Escribir otra frase (P)">✍️ <span class="lbl">Escribir otra frase</span></button>
       <button class="chip" id="b-descargar" title="Descargar imagen (D)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
@@ -958,9 +962,41 @@ function botonLlenar() {
   bLlenar.firstChild.textContent = !cola.size ? '🌱 ' : pausado ? '▶️ ' : '⏸️ ';
   $('.n', bLlenar).textContent = n;
 }
+/* ---------- música: parte al llenar, se regula con el control y se apaga sola tras la última frase ---------- */
+const musica = new Audio(); musica.loop = true; musica.preload = 'auto';
+if (C.MUSICA) musica.src = C.MUSICA;
+const rVol = $('#r-vol'), bVol = $('#b-vol');
+let volUsuario = 0.8, volAntes = 0.8, fundido = null, ultimoTick = performance.now();
+try { const v = parseFloat(localStorage.getItem('muro-vol')); if (v >= 0 && v <= 1) volUsuario = v; } catch (_) {}
+const FIN_DESPUES = 3500;      // la música termina de apagarse 3,5 s después de la última frase
+const FUNDIDO_MAX = 10000;     // el fundido dura como mucho 10 s
+function aplicarVolumen() {
+  const f = fundido ? clamp(1 - fundido.hecho / fundido.total, 0, 1) : 1;
+  musica.volume = clamp(volUsuario * f * f, 0, 1);   // curva cuadrática: baja suave y se nota el final
+  rVol.value = Math.round(volUsuario * 100);
+  bVol.textContent = volUsuario === 0 ? '🔇' : volUsuario < .4 ? '🔉' : '🔊';
+}
+function ponerVolumen(v) { volUsuario = clamp(v, 0, 1); try { localStorage.setItem('muro-vol', String(volUsuario)); } catch (_) {} aplicarVolumen(); }
+rVol.addEventListener('input', () => ponerVolumen(rVol.value / 100));
+bVol.addEventListener('click', () => { if (volUsuario > 0) { volAntes = volUsuario; ponerVolumen(0); } else ponerVolumen(volAntes || .8); });
+$('#vol').hidden = !C.MUSICA || (!CLAVE && !DEMO);
+aplicarVolumen();
+setInterval(() => {
+  const ahora = performance.now(), dt = ahora - ultimoTick; ultimoTick = ahora;
+  if (!fundido || pausado) return;
+  fundido.hecho += dt; aplicarVolumen();
+  if (fundido.hecho >= fundido.total) { musica.pause(); musica.currentTime = 0; fundido = null; aplicarVolumen(); }
+}, 50);
+function musicaInicio() { if (!C.MUSICA) return; fundido = null; musica.currentTime = 0; aplicarVolumen(); musica.play().catch(() => {}); }
+
 async function llenar() {
-  if (cola.size) { pausado = !pausado; botonLlenar(); if (!pausado) soltarSiguiente(); return; }
+  if (cola.size) {
+    pausado = !pausado; botonLlenar();
+    if (pausado) musica.pause(); else { if (C.MUSICA) musica.play().catch(() => {}); soltarSiguiente(); }
+    return;
+  }
   const lote = enEspera.slice(); if (!lote.length) return;
+  musicaInicio(); // dentro del clic, para que el navegador deje sonar la música
   bLlenar.disabled = true;
   try {
     if (DEMO) lote.forEach(f => demoReveladas.add(String(f.id)));
@@ -968,7 +1004,7 @@ async function llenar() {
       const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'revelar', ids: lote.map(f => f.id), clave: CLAVE }) });
       const d = await r.json(); if (!d.ok) throw new Error(d.error);
     }
-  } catch (_) { bLlenar.disabled = false; alert('No se pudieron soltar las frases. Revisa la conexión e inténtalo de nuevo.'); return; }
+  } catch (_) { musica.pause(); bLlenar.disabled = false; alert('No se pudieron soltar las frases. Revisa la conexión e inténtalo de nuevo.'); return; }
   bLlenar.disabled = false;
   for (const f of lote) cola.set(String(f.id), f);
   enEspera = []; pausado = false; soltarSiguiente();
@@ -980,7 +1016,11 @@ function soltarSiguiente() {
   recientes.set(id, Date.now());
   if (!porId.has(id)) { nuevoItem(f); relayout(false); }
   botonLlenar();
-  tRevelar = setTimeout(soltarSiguiente, C.INTERVALO_REVELAR || 1800);
+  const intervalo = C.INTERVALO_REVELAR || 1800;
+  // Cerca del final la música empieza a bajar, para quedar en silencio poco después de la última frase.
+  const restante = cola.size * intervalo + FIN_DESPUES;
+  if (!fundido && !musica.paused && restante <= FUNDIDO_MAX) fundido = { total: restante, hecho: 0 };
+  tRevelar = setTimeout(soltarSiguiente, intervalo);
 }
 bLlenar.addEventListener('click', llenar);
 function agregarPropia(f) {
@@ -1243,6 +1283,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'd') descargar(); else if (k === 'f') pantallaCompleta();
   else if (k === 'q') $('#qr-flot').classList.toggle('grande');
   else if (k === 'p') ponerPanel(vivo.classList.contains('sin-panel'));
+  else if (k === 'm' && !$('#vol').hidden) bVol.click();
   else if (k === 'l' || k === ' ') { e.preventDefault(); if (!bLlenar.hidden) llenar(); }
   else if (k === 'e' && G && G.esc) usarEstilo(estilo === 'copa' ? 'pergamino' : 'copa');
 });
@@ -1250,7 +1291,7 @@ addEventListener('keydown', (e) => {
 ajustar();
 requestAnimationFrame(paso);
 ciclo();
-const api = { ajustar, agregarPropia, sincronizar, usarSimbolo, items, get escala() { return escala; } };
+const api = { ajustar, agregarPropia, sincronizar, usarSimbolo, items, musica, get escala() { return escala; } };
 window.__muro = api;
 return api;
 }

@@ -12,6 +12,8 @@ window.MURO_CONFIG = {
   ESTILO: 'copa',
   // Cada cuánto cae una frase al árbol cuando tocas "Llenar el árbol" (milisegundos).
   INTERVALO_REVELAR: 1800,
+  // Música que suena al llenar el árbol (se apaga sola después de la última frase). Vacío = sin música.
+  MUSICA: 'musica/clemente-rey.mp3',
   // Enlace que se muestra en el QR. Si queda vacío se usa index.html en la misma carpeta.
   URL_FORMULARIO: '',
   // Cada cuánto la pantalla busca frases nuevas (milisegundos).
