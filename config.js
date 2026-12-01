@@ -10,6 +10,9 @@ window.MURO_CONFIG = {
   ESCRITURA_PUBLICA: false,
   // Cómo se ven las frases en el árbol: 'copa' (texto claro sobre la copa) o 'pergamino' (tarjetitas). Tecla E para alternar.
   ESTILO: 'copa',
+  // Mientras se llena el árbol se ven a lo más estas frases (grandes); las nuevas reemplazan a las más antiguas.
+  // Al terminar se despliegan todas, con el tamaño que haga falta para que entren.
+  VENTANA: 28,
   // Cada cuánto cae una frase al árbol cuando tocas "Llenar el árbol" (milisegundos).
   INTERVALO_REVELAR: 1800,
   // Música que suena al llenar el árbol (se apaga sola después de la última frase). Vacío = sin música.

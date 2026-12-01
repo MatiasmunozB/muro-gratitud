@@ -10,7 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script>
+  // Si la página abre directo en el árbol, se oculta el inicio desde el primer instante (antes se alcanzaba a ver).
+  try { if ((window.MURO_CONFIG || {}).ESCRITURA_PUBLICA === false || location.hash === '#en-vivo') document.documentElement.classList.add('directo'); } catch (_) {}
+</script>
 <style>
+  .directo #inicio { display: none !important; }
   :root {
     --cafe: #574547; --cafe-osc: #3f3133; --turquesa: #4a9ba0; --turquesa-osc: #3b8085;
     --crema: #f7f1e6; --texto: #3a2c2c;
@@ -184,7 +190,6 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js"></script>
 <script>
 (function () {
 'use strict';
@@ -262,6 +267,7 @@ function irAVivo(propia) {
 }
 function mostrarVista() {
   const enVivo = location.hash === '#en-vivo';
+  if (!enVivo) document.documentElement.classList.remove('directo');
   $('#inicio').hidden = enVivo; vivo.hidden = !enVivo;
   document.body.style.overflow = enVivo ? 'hidden' : '';
   if (enVivo) {
@@ -858,21 +864,21 @@ function dibujarFinal(x, ahora) {
   const q = clamp((ahora - fin.t0) / 2200, 0, 1), e = easeInOut(q);
   if (e <= 0) return;
   const k = escalaDe(x);
+  // Franja de cierre abajo, sobre el pasto: no tapa el árbol con todas las frases.
   x.save();
-  const g = x.createRadialGradient(960, 500, 0, 960, 500, 900);
-  g.addColorStop(0, `rgba(14,10,4,${(.78 * e).toFixed(3)})`); g.addColorStop(.6, `rgba(14,10,4,${(.6 * e).toFixed(3)})`); g.addColorStop(1, `rgba(14,10,4,${(.4 * e).toFixed(3)})`);
-  x.fillStyle = g; x.fillRect(-3000, -3000, 8000, 8000);
-  x.globalAlpha = e; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18 * k;
-  const sube = (1 - e) * 24;
-  x.fillStyle = '#ffe7a6'; x.font = '400 170px "DM Serif Display"'; x.fillText(String(items.length), 960, 440 + sube);
-  x.fillStyle = '#fff8ea'; x.font = '600 50px Lora';
-  x.fillText(`${items.length === 1 ? 'fruto' : 'frutos'} de lo que Dios hizo en ${ANIO}`, 960, 520 + sube);
-  x.font = 'italic 400 36px "DM Serif Display"'; x.fillStyle = '#fff3d6';
-  const ev = envolver('«' + T.versiculo + '»', x.font, 1100);
-  ev.lineas.forEach((l, i) => x.fillText(l, 960, 610 + i * 46 + sube));
-  x.font = '800 21px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.globalAlpha = e * .85;
-  x.fillText(T.cita.toUpperCase(), 960, 622 + ev.lineas.length * 46 + sube);
+  const g = x.createLinearGradient(0, 760, 0, 1080);
+  g.addColorStop(0, 'rgba(12,9,4,0)'); g.addColorStop(.45, `rgba(12,9,4,${(.55 * e).toFixed(3)})`); g.addColorStop(1, `rgba(12,9,4,${(.78 * e).toFixed(3)})`);
+  x.fillStyle = g; x.fillRect(-3000, 760, 8000, 3000);
+  x.globalAlpha = e; x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 14 * k;
+  const sube = (1 - e) * 18, n = String(items.length), resto = ` ${items.length === 1 ? 'fruto' : 'frutos'} de lo que Dios hizo en ${ANIO}`;
+  const fN = '400 84px "DM Serif Display"', fR = '600 46px Lora';
+  x.font = fN; const wN = x.measureText(n).width; x.font = fR; const wR = x.measureText(resto).width;
+  const x0 = 960 - (wN + wR) / 2;
+  x.textAlign = 'left';
+  x.font = fN; x.fillStyle = '#ffe7a6'; x.fillText(n, x0, 950 + sube);
+  x.font = fR; x.fillStyle = '#fff8ea'; x.fillText(resto, x0 + wN, 950 + sube);
+  x.textAlign = 'center'; x.font = 'italic 400 30px "DM Serif Display"'; x.fillStyle = '#fff3d6';
+  x.fillText('«' + T.versiculo + '»  ' + T.cita, 960, 1002 + sube);
   x.restore();
 }
 
@@ -978,18 +984,62 @@ function colocar(it) {
   }
   return false;
 }
-function colocarAjustando(it) { for (const aj of [1, 0.82, 0.68, 0.56]) { it.ajuste = aj; medir(it); if (colocar(it)) return true; } return false; }
+function colocarAjustando(it, grande) { for (const aj of (grande ? [1, 0.86] : [1, 0.82, 0.68, 0.56])) { it.ajuste = aj; medir(it); if (colocar(it)) return true; } return false; }
 function layoutMascara(completo) {
+  const lista = items.filter(it => !it.fuera);   // las que salieron de la ventana no ocupan lugar
   if (!completo) {
-    G.ocupado.fill(0); for (const it of items) if (it.puesto) marcar(it, 1);
-    let ok = true; for (const it of items) if (!it.puesto && !colocarAjustando(it)) { ok = false; break; }
+    G.ocupado.fill(0); for (const it of lista) if (it.puesto) marcar(it, 1);
+    let ok = true; for (const it of lista) if (!it.puesto && !colocarAjustando(it)) { ok = false; break; }
     if (ok) return; escala *= 0.9;
   }
   for (let n = 0; n < 40; n++) {
     G.ocupado.fill(0); let ok = true;
-    for (const it of items) { it.puesto = false; if (!colocarAjustando(it)) { ok = false; break; } }
+    for (const it of lista) { it.puesto = false; if (!colocarAjustando(it)) { ok = false; break; } }
     if (ok || escala < 0.15) return; escala *= 0.9;
   }
+}
+
+/* ---------- ventana: mientras se llena el árbol se ven las últimas VENTANA frases, siempre grandes ---------- */
+// La frase nueva toma el lugar de las más antiguas (que se desvanecen; su granada se queda).
+// Al terminar, desplegarTodo() muestra todas, con el tamaño que haga falta para que entren.
+let ventana = 0;   // 0 = sin límite (se ven todas)
+function probarEscala(muestraFrases) {
+  const muestra = muestraFrases.map(f => { const t = limpiar(f.texto); return { id: 'm' + f.id, texto: t, h: hash(String(f.id) + t) }; });
+  escala = G.escala0;
+  for (let n = 0; n < 40; n++) {
+    G.ocupado.fill(0); let ok = true;
+    for (const m of muestra) if (!colocarAjustando(m)) { ok = false; break; }
+    if (ok || escala < .15) break; escala *= .9;
+  }
+}
+function sacarDeVentana(it) { it.fuera = true; it.puesto = false; }
+function agregarEnVentana(it) {
+  const vis = items.filter(x => !x.fuera && x !== it && x.puesto);
+  while (vis.length >= ventana) sacarDeVentana(vis.shift());
+  for (;;) {
+    G.ocupado.fill(0); for (const x of vis) marcar(x, 1);
+    if (colocarAjustando(it, true) || !vis.length) break;
+    sacarDeVentana(vis.shift());
+  }
+  if (!it.puesto) { relayout(false); return; }
+  colocarFrutos();
+  it.cx = it.tx; it.cy = it.ty; it.sc = 1.45; it.a = 0;
+  capaSucia = true;
+}
+function empezarVentana(lote) {
+  if (G.tipo !== 'mascara') return;
+  ventana = C.VENTANA || 28;
+  const vis = items.filter(x => !x.fuera);
+  probarEscala([...vis, ...lote].slice(-ventana));
+  while (vis.length > ventana) sacarDeVentana(vis.shift());
+  for (const x of vis) { x.puesto = false; x.ajuste = 1; }
+  const e = escala; relayout(true); escala = Math.min(escala, e);
+}
+function desplegarTodo() {
+  if (!ventana) return;
+  ventana = 0;
+  for (const it of items) { it.fuera = false; it.puesto = false; it.ajuste = 1; }
+  escala = G.escala0; relayout(true);
 }
 
 /* ---------- frutos: uno por frase, en los huecos del follaje ---------- */
@@ -1161,19 +1211,26 @@ async function llenar() {
   } catch (_) { musica.pause(); bLlenar.disabled = false; alert('No se pudieron soltar las frases. Revisa la conexión e inténtalo de nuevo.'); return; }
   bLlenar.disabled = false;
   for (const f of lote) cola.set(String(f.id), f);
-  enEspera = []; pausado = false; soltarSiguiente();
+  enEspera = []; pausado = false;
+  empezarVentana(lote);
+  soltarSiguiente();
 }
 function soltarSiguiente() {
   clearTimeout(tRevelar);
   if (pausado || !cola.size) { botonLlenar(); return; }
   const [id, f] = cola.entries().next().value; cola.delete(id);
   recientes.set(id, Date.now());
-  if (!porId.has(id)) { nuevoItem(f); relayout(false); }
+  if (!porId.has(id)) { const it = nuevoItem(f); if (ventana) agregarEnVentana(it); else relayout(false); }
   botonLlenar();
   const intervalo = C.INTERVALO_REVELAR || 1800;
   // Cerca del final la música empieza a bajar, para quedar en silencio poco después de la última frase.
   const restante = cola.size * intervalo + FIN_DESPUES;
-  if (!cola.size && G && G.camara) fin = { t0: performance.now() + intervalo + 1200 };
+  if (!cola.size) {
+    // Última frase: cuando la música termina de apagarse se despliegan todas, y luego aparece el cierre.
+    const t = intervalo + FIN_DESPUES + 300;
+    setTimeout(desplegarTodo, t);
+    if (G && G.camara) fin = { t0: performance.now() + t + 2600 };
+  }
   if (!fundido && !musica.paused && restante <= FUNDIDO_MAX) fundido = { total: restante, hecho: 0 };
   tRevelar = setTimeout(soltarSiguiente, intervalo);
 }
@@ -1334,8 +1391,9 @@ function paso(ahora) {
       if (it.fcx === undefined) { it.fcx = it.fx; it.fcy = it.fy; }
       it.fcx += (it.fx - it.fcx) * .1; it.fcy += (it.fy - it.fcy) * .1;
     }
-    if (ahora >= it.espera && ahora >= (it.reaparece || 0)) { it.sc += (1 - it.sc) * 0.12; it.a += (1 - it.a) * 0.08; }
-    const quieto = Math.abs(it.tx - it.cx) < 0.3 && Math.abs(it.ty - it.cy) < 0.3 && Math.abs(1 - it.sc) < 0.002 && it.a > 0.995 &&
+    if (it.fuera) it.a += (0 - it.a) * 0.06;
+    else if (ahora >= it.espera && ahora >= (it.reaparece || 0)) { it.sc += (1 - it.sc) * 0.12; it.a += (1 - it.a) * 0.08; }
+    const quieto = it.fuera ? it.a < 0.01 : Math.abs(it.tx - it.cx) < 0.3 && Math.abs(it.ty - it.cy) < 0.3 && Math.abs(1 - it.sc) < 0.002 && it.a > 0.995 &&
       ahora - it.espera > (it.propia ? DUR_PROPIA : DUR_BRILLO);
     if (quieto !== it.quieto) { it.quieto = quieto; capaSucia = true; }
     if (!quieto || (it.fcx !== undefined && Math.abs(it.fx - it.fcx) > .3) || ahora - it.espera < 1000) animando = true;
