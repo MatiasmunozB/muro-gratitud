@@ -73,6 +73,9 @@
   .chip.llenar { background: #5f7f3d; font-size: 16px; padding: 12px 18px; }
   .chip.llenar:hover { background: #4d6a30; }
   .chip.llenar .n { background: rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; font-size: 14px; }
+  #herr { transition: opacity .6s ease; }
+  #vivo.quieto #herr { opacity: 0; pointer-events: none; }
+  #vivo.quieto, #vivo.quieto #lienzo { cursor: none; }
   .chip.vol { padding: 6px 14px 6px 8px; gap: 8px; }
   .chip.vol button { border: 0; background: none; color: #fff; font-size: 18px; padding: 2px 4px; line-height: 1; }
   .chip.vol input { width: 110px; accent-color: #a9c46a; cursor: pointer; }
@@ -288,6 +291,17 @@ for (const id of ['qr1', 'qr2']) {
 }
 $('#qr-flot').addEventListener('click', () => $('#qr-flot').classList.toggle('grande'));
 
+// En el proyector (con clave y en un computador), los botones y el cursor se esconden si no se mueve el mouse.
+if (CLAVE && matchMedia('(hover: hover)').matches) {
+  let tQuieto = 0;
+  const despertar = () => {
+    vivo.classList.remove('quieto'); clearTimeout(tQuieto);
+    tQuieto = setTimeout(() => { if (!$('#herr').matches(':hover')) vivo.classList.add('quieto'); }, 3000);
+  };
+  ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, despertar, { passive: true }));
+  despertar();
+}
+
 mostrarVista();
 
 /* =============================================================
@@ -317,6 +331,20 @@ function envolver(texto, font, maxW) {
   if (actual) lineas.push(actual);
   return { lineas, ancho: Math.max(...lineas.map(l => medidor.measureText(l).width)) };
 }
+// La foto de fondo se descarga completa (con reintentos y límite de tiempo) antes de decodificarla:
+// en una red lenta es mejor reintentar que quedarse con una imagen cortada.
+async function cargarFoto(src) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(src + (i ? '?r=' + i : ''), { signal: ctl.signal, cache: i ? 'reload' : 'default' });
+      const b = await r.blob(); clearTimeout(t);
+      if (!r.ok || !b.size) throw new Error('foto');
+      return await cargarImg(URL.createObjectURL(b));
+    } catch (_) {}
+  }
+  return null;
+}
 function cargarImg(src) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; }); }
 function tenir(img, color, w, h, endurecer) {
   const c = lienzoNuevo(Math.round(w || img.width), Math.round(h || img.height));
@@ -329,7 +357,7 @@ const escalaDe = x => x.getTransform().a;
 
 await Promise.all(['400 40px "DM Serif Display"', 'italic 400 40px "DM Serif Display"', '800 40px Nunito', '700 40px Nunito', '600 40px Lora', 'italic 600 40px Lora']
   .map(f => document.fonts.load(f).catch(() => null)));
-const [imgArco, imgSimbolo] = await Promise.all([cargarImg('img/logo-arco.png'), cargarImg('img/logo-simbolo.png')]);
+const [imgArco, imgSimbolo, foto] = await Promise.all([cargarImg('img/logo-arco.png'), cargarImg('img/logo-simbolo.png'), cargarFoto('img/escena.jpg')]);
 
 /* ---------- temas (colores y versículo de cada figura) ---------- */
 const TEMAS = {
@@ -673,6 +701,7 @@ function dibujarFrutos(x, ahora, final) {
     x.save(); x.translate(final ? it.fx : it.fcx, (final ? it.fy : it.fcy) - fr * 1.05);
     if (!final && !reducido) x.rotate(Math.sin(ahora / 1300 + (it.h % 628) / 100) * .06);
     x.scale(s, s);
+    if (!final && fin && ahora > fin.t0) { const p = .5 + .5 * Math.sin(ahora / 380 + (it.h % 50)); x.globalAlpha = clamp((ahora - fin.t0) / 1500, 0, 1) * (.45 + .4 * p); x.drawImage(chispa, -d * 1.2, -d * .5, d * 2.4, d * 2.4); x.globalAlpha = 1; }
     if (!final && it.propia) { const p = .55 + .45 * Math.sin(ahora / 400); x.globalAlpha = .55 + .35 * p; x.drawImage(chispa, -d * 1.1, -d * .45, d * 2.2, d * 2.2); x.globalAlpha = 1; }
     x.rotate(((it.h >> 5) % 9 - 4) * .05);
     x.strokeStyle = '#3a2716'; x.lineWidth = fr * .14; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -fr * .5); x.quadraticCurveTo(fr * .1, -fr * .1, 0, fr * .25); x.stroke();
@@ -723,13 +752,134 @@ function pathArco(x) {
 const SIM = { x: 491.8, y: 171.5, w: 942.6, h: 893.1 };
 const simboloTenido = tenir(imgSimbolo, '#6cc0c5', SIM.w * 2, SIM.h * 2, true);
 
+
+/* =============================================================
+   Escena fotográfica (img/escena.jpg, 1920×1080): la copa se mece con el viento,
+   el río brilla, el sol late y la luz pasa del amanecer a la hora dorada a medida que cae cada frase.
+   ============================================================= */
+const COPA_FOTO = [[900,330,190],[700,380,175],[1110,365,185],[560,470,145],[1265,450,160],[880,450,150],[465,540,95],[1375,520,105],[1000,255,125],[785,260,120],[720,575,105],[1090,570,110],[430,470,80],[1420,445,80]];
+const ESC_FOTO = { W: 1920, H: 1080, copa: COPA_FOTO, tronco: { x: 900, base: 720 }, fruto: 13, sol: [1655, 562],
+  rio: [[960,900],[1300,890],[1420,792],[1700,800],[1920,830],[1920,1080],[1600,1080],[1500,1005],[1200,992],[985,962]] };
+const iconoClaro = tenir(imgArco, '#fff8ea');
+let luz = 1, luzObjetivo = 1;        // 0 = amanecer, 1 = hora dorada
+let fin = null;                      // cierre: tarjeta final tras la última frase
+const cam = { z: 1.04, fx: 0, fy: 0 };
+
+function pintarFoto(x, G) { if (foto) x.drawImage(foto, 0, 0, G.W, G.H); }
+
+let brillosAgua = null;
+function animarFoto(x, G, t) {
+  if (!foto) return;
+  const S = G.esc;
+  // 1) viento: la copa se mece en franjas finas (más arriba, más movimiento)
+  if (t) {
+    const R = [330, 120, 1190, 560], N = 56, h = R[3] / N;
+    for (let i = 0; i < N; i++) {
+      const y = R[1] + i * h, f = Math.pow(1 - i / N, 1.3);
+      const o = (Math.sin(t / 1500 + i * .16) + .6 * Math.sin(t / 2700 - i * .07)) * 1.5 * f;
+      if (Math.abs(o) > .05) x.drawImage(foto, R[0], y, R[2], h + 1, R[0] + o, y, R[2], h + 1);
+    }
+  }
+  // 2) río: destellos que titilan, más intensos en el reflejo del sol
+  if (!brillosAgua) {
+    const r = rng(404);
+    brillosAgua = Array.from({ length: 90 }, (_, i) => {
+      const enSol = i < 45, y = 815 + Math.pow(r(), .8) * 260;
+      const xx = enSol ? 1600 + (r() - .5) * (60 + (y - 800) * .7) : 1000 + r() * 920;
+      return { x: xx, y, len: 6 + r() * 22 * ((y - 780) / 300), ph: r() * TAU, sp: .0015 + r() * .003, sol: enSol };
+    });
+  }
+  x.save(); x.beginPath(); polilinea(x, S.rio); x.closePath(); x.clip();
+  x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  for (const b of brillosAgua) {
+    const a = Math.pow(.5 + .5 * Math.sin((t || 9000) * b.sp + b.ph), 3) * (b.sol ? .6 : .3) * (.35 + .65 * luz);
+    if (a < .02) continue;
+    const dx = Math.sin((t || 0) / 3200 + b.ph) * 5;
+    x.strokeStyle = `rgba(255,${b.sol ? 214 : 236},${b.sol ? 140 : 200},${a.toFixed(3)})`; x.lineWidth = 1.2 + (b.y - 800) / 150;
+    x.beginPath(); x.moveTo(b.x + dx - b.len / 2, b.y); x.lineTo(b.x + dx + b.len / 2, b.y); x.stroke();
+  }
+  x.restore();
+  // 3) sol que late y rayos suaves que atraviesan la escena
+  const [sx, sy] = S.sol, lat = .85 + .15 * Math.sin((t || 0) / 2200);
+  x.save(); x.globalCompositeOperation = 'lighter';
+  let g = x.createRadialGradient(sx, sy, 0, sx, sy, 320);
+  g.addColorStop(0, `rgba(255,220,140,${(.42 * lat * luz).toFixed(3)})`); g.addColorStop(1, 'rgba(255,200,120,0)');
+  x.fillStyle = g; x.fillRect(sx - 320, sy - 320, 640, 640);
+  if (!reducido) {
+    x.translate(sx, sy);
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI + .1 - k * .16 + Math.sin((t || 0) / 9000 + k) * .03, ab = .025 + (k % 3) * .012, L = 2100;
+      const gg = x.createRadialGradient(0, 0, 0, 0, 0, L);
+      gg.addColorStop(0, `rgba(255,230,170,${(.10 * luz).toFixed(3)})`); gg.addColorStop(1, 'rgba(255,230,170,0)');
+      x.fillStyle = gg; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, L, a - ab, a + ab); x.closePath(); x.fill();
+    }
+  }
+  x.restore();
+}
+// Después de las granadas y antes del texto: color del amanecer, sombra suave en la copa y franja oscura bajo el título.
+function luzFoto(x, G) {
+  if (luz < .995) {
+    x.save();
+    x.globalCompositeOperation = 'multiply'; x.globalAlpha = (1 - luz) * .8; x.fillStyle = '#3b4775'; x.fillRect(-3000, -3000, 8000, 8000);
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = (1 - luz) * .22; x.fillStyle = '#0a0f22'; x.fillRect(-3000, -3000, 8000, 8000);
+    x.restore();
+  }
+  const [fx, fy] = G.foco;
+  // sombra elíptica muy suave (sin bordes) detrás de la copa para que el texto se lea
+  x.save(); x.translate(fx, fy); x.scale(1, .56);
+  const o = estilo === 'pergamino' ? .5 : 1, v = x.createRadialGradient(0, 0, 0, 0, 0, 660);
+  v.addColorStop(0, `rgba(10,18,4,${.52 * o})`); v.addColorStop(.5, `rgba(10,18,4,${.42 * o})`); v.addColorStop(.8, `rgba(10,18,4,${.16 * o})`); v.addColorStop(1, 'rgba(10,18,4,0)');
+  x.fillStyle = v; x.fillRect(-700, -700, 1400, 1400); x.restore();
+  const g = x.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, 'rgba(25,16,8,.5)'); g.addColorStop(1, 'rgba(25,16,8,0)');
+  x.fillStyle = g; x.fillRect(-3000, -3000, 8000, 3240);
+}
+function cabFoto(x, G, T, n) {
+  const k = escalaDe(x);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14 * k; x.shadowOffsetY = 2 * k;
+  x.drawImage(iconoClaro, 60, 40, 96, 90);
+  x.fillStyle = '#fff8ea'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = '400 52px "DM Serif Display"'; x.fillText('La Casa del Señor', 178, 94);
+  x.font = '800 22px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '6px';
+  x.globalAlpha = .9; x.fillText('LA DEHESA', 181, 128); x.globalAlpha = 1;
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.font = '700 21px Nunito'; x.fillStyle = 'rgba(255,248,234,.88)'; x.fillText(textoCuenta(n), 181, 160);
+  const fv = 'italic 400 34px "DM Serif Display"', e = envolver('«' + T.versiculo + '»', fv, 760);
+  x.font = fv; x.fillStyle = '#fff3d6'; x.textAlign = 'right';
+  e.lineas.forEach((l, i) => x.fillText(l, 1860, 76 + i * 40));
+  x.font = '800 20px Nunito'; x.globalAlpha = .9; x.fillText(T.cita.toUpperCase(), 1860, 80 + e.lineas.length * 40);
+  x.restore();
+}
+// Cierre: la cámara se aleja, las granadas brillan y aparece el total con el versículo.
+function dibujarFinal(x, ahora) {
+  if (!fin) return;
+  const q = clamp((ahora - fin.t0) / 2200, 0, 1), e = easeInOut(q);
+  if (e <= 0) return;
+  const k = escalaDe(x);
+  x.save();
+  const g = x.createRadialGradient(960, 500, 0, 960, 500, 900);
+  g.addColorStop(0, `rgba(14,10,4,${(.78 * e).toFixed(3)})`); g.addColorStop(.6, `rgba(14,10,4,${(.6 * e).toFixed(3)})`); g.addColorStop(1, `rgba(14,10,4,${(.4 * e).toFixed(3)})`);
+  x.fillStyle = g; x.fillRect(-3000, -3000, 8000, 8000);
+  x.globalAlpha = e; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18 * k;
+  const sube = (1 - e) * 24;
+  x.fillStyle = '#ffe7a6'; x.font = '400 170px "DM Serif Display"'; x.fillText(String(items.length), 960, 440 + sube);
+  x.fillStyle = '#fff8ea'; x.font = '600 50px Lora';
+  x.fillText(`${items.length === 1 ? 'fruto' : 'frutos'} de lo que Dios hizo en ${ANIO}`, 960, 520 + sube);
+  x.font = 'italic 400 36px "DM Serif Display"'; x.fillStyle = '#fff3d6';
+  const ev = envolver('«' + T.versiculo + '»', x.font, 1100);
+  ev.lineas.forEach((l, i) => x.fillText(l, 960, 610 + i * 46 + sube));
+  x.font = '800 21px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '4px'; x.globalAlpha = e * .85;
+  x.fillText(T.cita.toUpperCase(), 960, 622 + ev.lineas.length * 46 + sube);
+  x.restore();
+}
+
 const GEOS = {
-  'arbol-h': { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 475], fsBase: 42, escala0: 1.1, esc: ESC_H,
+  'arbol-h': foto ? { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [900, 410], fsBase: 40, escala0: 1.1, esc: ESC_FOTO, foto: true, camara: true,
+    forma: x => { pathCirculos(x, COPA_FOTO, 14); x.fill(); }, reservas: [[0, 0, 720, 190], [1130, 0, 790, 200], [0, 940, 760, 140]],
+    decor: pintarFoto, anim: animarFoto, luz: luzFoto, cab: cabFoto, cabFija: true }
+  : { simbolo: 'arbol', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 475], fsBase: 42, escala0: 1.1, esc: ESC_H,
     forma: x => { pathCirculos(x, COPA_H, -26); x.fill(); }, reservas: [[0, 0, 1920, 172], [1560, 720, 360, 360], [0, 900, 720, 180]],
     decor: pintarEscena, anim: animarAgua, cab: cabH },
-  'arbol-v': { simbolo: 'arbol', W: 1080, H: 1920, tipo: 'mascara', foco: [540, 900], fsBase: 48, escala0: 1.1, esc: ESC_V,
-    forma: x => { pathCirculos(x, COPA_V, -26); x.fill(); }, reservas: [[0, 0, 1080, 395], [700, 0, 380, 430]],
-    decor: pintarEscena, anim: animarAgua, cab: cabV },
   'logo-h': { simbolo: 'logo', W: 1920, H: 1080, tipo: 'mascara', foco: [960, 650], fsBase: 44, escala0: 1.1,
     forma: x => {
       pathArco(x); x.fill(); x.globalCompositeOperation = 'destination-out'; pathArco(x); x.lineWidth = 26; x.stroke();
@@ -814,7 +964,7 @@ function cabe(gx, gy, cw, ch) {
 }
 function marcar(it, v) { for (let y = it.gy; y < it.gy + it.ch; y++) G.ocupado.fill(v, y * G.GW + it.gx, y * G.GW + it.gx + it.cw); }
 function colocar(it) {
-  const gap = it.fs * (G.esc ? 0.5 : 0.3); // más aire entre frases en el árbol
+  const gap = it.fs * (G.foto ? 0.36 : G.esc ? 0.5 : 0.3); // más aire entre frases en el árbol
   const cw = Math.ceil((it.w + gap) / CELDA), ch = Math.ceil((it.h2 + gap * 0.6) / CELDA); it.cw = cw; it.ch = ch;
   for (let k = 0; k < G.orden.length; k++) {
     const i = G.orden[k], gx = (i % G.GW) - (cw >> 1), gy = Math.floor(i / G.GW) - (ch >> 1);
@@ -996,6 +1146,7 @@ async function llenar() {
     return;
   }
   const lote = enEspera.slice(); if (!lote.length) return;
+  fin = null;
   musicaInicio(); // dentro del clic, para que el navegador deje sonar la música
   bLlenar.disabled = true;
   try {
@@ -1019,6 +1170,7 @@ function soltarSiguiente() {
   const intervalo = C.INTERVALO_REVELAR || 1800;
   // Cerca del final la música empieza a bajar, para quedar en silencio poco después de la última frase.
   const restante = cola.size * intervalo + FIN_DESPUES;
+  if (!cola.size && G && G.camara) fin = { t0: performance.now() + intervalo + 1200 };
   if (!fundido && !musica.paused && restante <= FUNDIDO_MAX) fundido = { total: restante, hecho: 0 };
   tRevelar = setTimeout(soltarSiguiente, intervalo);
 }
@@ -1121,6 +1273,11 @@ function pintarFondo(x, k, ox, oy) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   const g = x.createLinearGradient(0, 0, 0, x.canvas.height); g.addColorStop(0, T.fondo[0]); g.addColorStop(1, T.fondo[1]);
   x.fillStyle = g; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+  if (G.foto && foto) {
+    const W = x.canvas.width, H = x.canvas.height, s = Math.max(W / G.W, H / G.H) * 1.08;
+    x.save(); if ('filter' in x) x.filter = `blur(${Math.round(18 * s)}px) brightness(.7)`;
+    x.drawImage(foto, (W - G.W * s) / 2, (H - G.H * s) / 2, G.W * s, G.H * s); x.restore();
+  }
   x.setTransform(k, 0, 0, k, ox, oy);
   G.decor(x, G);
 }
@@ -1131,7 +1288,7 @@ function pintarCapaTexto() {
   x.setTransform(vista.k, 0, 0, vista.k, vista.ox, vista.oy);
   const ahora = performance.now();
   for (const it of items) if (it.tx !== undefined && it.quieto) dibujarItem(x, it, ahora, false);
-  G.cab(x, G, T, items.length);
+  if (!G.cabFija) G.cab(x, G, T, items.length);
 }
 
 // Luces que suben y la semilla de luz que vuela desde las raíces hasta su fruto
@@ -1180,20 +1337,38 @@ function paso(ahora) {
     if (quieto !== it.quieto) { it.quieto = quieto; capaSucia = true; }
     if (!quieto || (it.fcx !== undefined && Math.abs(it.fx - it.fcx) > .3) || ahora - it.espera < 1000) animando = true;
   }
+  // La escena está siempre a plena luz (hora dorada); solo se van sumando frases y granadas.
+  luz = luzObjetivo = 1;
   const ambiente = !!G.anim && !reducido;
   if (!animando && !capaSucia && !fondoSucio && !(ambiente && ahora - ultimo > 33)) return;
   ultimo = ahora;
   const { k, ox, oy } = vista;
   if (fondoSucio) { pintarFondo(capaFondo.getContext('2d'), k, ox, oy); fondoSucio = false; }
   if (capaSucia) { pintarCapaTexto(); capaSucia = false; }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(capaFondo, 0, 0);
-  ctx.setTransform(k, 0, 0, k, ox, oy);
+  // Cámara: avance lento tipo documental, se inclina apenas hacia la última frase y se aleja en el cierre.
+  let z = 1, ex = 0, ey = 0;
+  if (G.camara && !reducido) {
+    const nueva = items.reduce((m, it) => (it.vuelo && it.espera > (m ? m.espera : 0) && ahora - it.espera < 4000 ? it : m), null);
+    const tx = nueva ? (nueva.tx - G.foco[0]) * .05 : 0, ty = nueva ? (nueva.ty - G.foco[1]) * .05 : 0;
+    cam.fx += (tx - cam.fx) * .015; cam.fy += (ty - cam.fy) * .015;
+    cam.z += ((fin ? 1 : 1.045) - cam.z) * (fin ? .012 : .02);
+    z = cam.z;
+    const dx = Math.sin(ahora / 47000) * 14 + cam.fx, dy = Math.cos(ahora / 61000) * 7 + cam.fy;
+    const cx = ox + G.W / 2 * k, cy = oy + G.H / 2 * k;
+    ex = cx * (1 - z) - z * k * dx; ey = cy * (1 - z) - z * k * dy;
+  }
+  ctx.setTransform(z, 0, 0, z, ex, ey); ctx.drawImage(capaFondo, 0, 0);
+  ctx.setTransform(z * k, 0, 0, z * k, ex + z * ox, ey + z * oy);
   if (G.anim) G.anim(ctx, G, reducido ? 0 : ahora);
   if (G.esc) dibujarFrutos(ctx, ahora, false);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(capaTexto, 0, 0);
-  ctx.setTransform(k, 0, 0, k, ox, oy);
+  if (G.luz) G.luz(ctx, G);
+  ctx.setTransform(z, 0, 0, z, ex, ey); ctx.drawImage(capaTexto, 0, 0);
+  ctx.setTransform(z * k, 0, 0, z * k, ex + z * ox, ey + z * oy);
   for (const it of items) if (it.tx !== undefined && !it.quieto) dibujarItem(ctx, it, ahora, false);
   dibujarLuces(ctx, ahora);
+  ctx.setTransform(k, 0, 0, k, ox, oy);
+  if (G.cabFija) G.cab(ctx, G, T, items.length);
+  dibujarFinal(ctx, ahora);
 }
 
 function usarEstilo(nuevo) {
@@ -1238,8 +1413,11 @@ async function ciclo() {
 async function descargar() {
   const c = lienzoNuevo(G.W * 2, G.H * 2), x = c.getContext('2d');
   pintarFondo(x, 2, 0, 0);
-  if (G.anim) G.anim(x, G, 5000);
+  const luzAntes = luz; luz = 1;
+  if (G.anim) G.anim(x, G, 0);
   if (G.esc) dibujarFrutos(x, 0, true);
+  if (G.luz) G.luz(x, G);
+  luz = luzAntes;
   for (const it of items) if (it.tx !== undefined) dibujarItem(x, it, 0, true);
   G.cab(x, G, T, items.length);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
@@ -1258,6 +1436,7 @@ if (!document.documentElement.requestFullscreen || /iPhone|iPod/i.test(navigator
 
 /* ---------- ocultar frases (solo con ?clave=) ---------- */
 lienzo.addEventListener('click', async (e) => {
+  if (fin) { fin = null; capaSucia = true; return; }   // un clic cierra la tarjeta final
   if (!CLAVE) return;
   const b = lienzo.getBoundingClientRect();
   const lx = ((e.clientX - b.left) * vista.r - vista.ox) / vista.k, ly = ((e.clientY - b.top) * vista.r - vista.oy) / vista.k;
@@ -1279,6 +1458,7 @@ lienzo.addEventListener('click', async (e) => {
 addEventListener('keydown', (e) => {
   if (vivo.hidden || /TEXTAREA|INPUT/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
+  if (k === 'escape' && fin) { fin = null; return; }
   if (k === '1') usarSimbolo('ebenezer'); else if (k === '2') usarSimbolo('arbol'); else if (k === '3') usarSimbolo('logo');
   else if (k === 'd') descargar(); else if (k === 'f') pantallaCompleta();
   else if (k === 'q') $('#qr-flot').classList.toggle('grande');
