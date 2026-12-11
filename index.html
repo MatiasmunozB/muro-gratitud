@@ -866,7 +866,7 @@ function cabFoto(x, G, T, n) {
 // Cierre: la cámara se aleja, las granadas brillan y aparece el total con el versículo.
 function dibujarFinal(x, ahora) {
   if (!fin) return;
-  const q = clamp((ahora - fin.t0) / 2200, 0, 1), e = easeInOut(q);
+  const q = clamp((ahora - fin.t0) / DUR_FRANJA, 0, 1), e = easeInOut(q);
   if (e <= 0) return;
   franjaFrutos(x, e, 960, 1080, 990);
 }
@@ -1181,8 +1181,9 @@ try { const v = parseFloat(localStorage.getItem('muro-vol')); if (v >= 0 && v <=
 // Línea de tiempo del final, contada desde que aparece la última frase:
 const DESPLIEGUE_TRAS = 3800;  // después de la última frase (+ un intervalo) se despliegan todas
 const FRANJA_TRAS = 2600;      // luego aparece la franja "55 frutos de lo que Dios hizo en 2026"
-const MUSICA_TRAS_FRANJA = 1500; // y la música termina de apagarse justo cuando la franja ya se lee
-const FUNDIDO_MAX = 10000;     // el fundido dura como mucho 10 s
+const DUR_FRANJA = 2200;       // lo que tarda la franja en aparecer por completo
+// La música suena normal hasta que se reacomodan todas las frases; desde ahí baja y queda en silencio
+// justo cuando la franja terminó de aparecer.
 function aplicarVolumen() {
   const f = fundido ? clamp(1 - fundido.hecho / fundido.total, 0, 1) : 1;
   musica.volume = clamp(volUsuario * f * f, 0, 1);   // curva cuadrática: baja suave y se nota el final
@@ -1233,15 +1234,15 @@ function soltarSiguiente() {
   if (!porId.has(id)) { const it = nuevoItem(f); if (ventana) agregarEnVentana(it); else relayout(false); }
   botonLlenar();
   const intervalo = C.INTERVALO_REVELAR || 1800;
-  // Cerca del final la música empieza a bajar, para quedar en silencio justo cuando aparece la franja de frutos.
-  const restante = cola.size * intervalo + intervalo + DESPLIEGUE_TRAS + FRANJA_TRAS + MUSICA_TRAS_FRANJA;
   if (!cola.size) {
     // Última frase: se despliegan todas las frases y luego aparece la franja con el total.
     const t = intervalo + DESPLIEGUE_TRAS;
-    setTimeout(desplegarTodo, t);
+    setTimeout(() => {
+      desplegarTodo();
+      if (!musica.paused) fundido = { total: FRANJA_TRAS + DUR_FRANJA, hecho: 0 };
+    }, t);
     if (G && G.camara) fin = { t0: performance.now() + t + FRANJA_TRAS };
   }
-  if (!fundido && !musica.paused && restante <= FUNDIDO_MAX) fundido = { total: restante, hecho: 0 };
   tRevelar = setTimeout(soltarSiguiente, intervalo);
 }
 bLlenar.addEventListener('click', llenar);
