@@ -162,6 +162,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         <span class="lbl">Descargar</span>
       </button>
+      <button class="chip" id="b-insta" hidden title="Descargar en formato vertical para Instagram (I)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/></svg>
+        <span class="lbl">Instagram</span>
+      </button>
       <button class="chip" id="b-full" title="Pantalla completa (F)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
       </button>
@@ -839,6 +843,7 @@ function luzFoto(x, G) {
   const o = estilo === 'pergamino' ? .5 : 1, v = x.createRadialGradient(0, 0, 0, 0, 0, 660);
   v.addColorStop(0, `rgba(10,18,4,${.52 * o})`); v.addColorStop(.5, `rgba(10,18,4,${.42 * o})`); v.addColorStop(.8, `rgba(10,18,4,${.16 * o})`); v.addColorStop(1, 'rgba(10,18,4,0)');
   x.fillStyle = v; x.fillRect(-700, -700, 1400, 1400); x.restore();
+  if (luzFoto.sinFranja) return;
   const g = x.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, 'rgba(25,16,8,.5)'); g.addColorStop(1, 'rgba(25,16,8,0)');
   x.fillStyle = g; x.fillRect(-3000, -3000, 8000, 3240);
 }
@@ -863,22 +868,24 @@ function dibujarFinal(x, ahora) {
   if (!fin) return;
   const q = clamp((ahora - fin.t0) / 2200, 0, 1), e = easeInOut(q);
   if (e <= 0) return;
+  franjaFrutos(x, e, 960, 1080, 990);
+}
+// Franja oscura abajo con "55 frutos de lo que Dios hizo en 2026" (en pantalla al terminar y en las descargas).
+function franjaFrutos(x, e, cx, alto, yTexto, escalaTexto = 1) {
   const k = escalaDe(x);
-  // Franja de cierre abajo, sobre el pasto: no tapa el árbol con todas las frases.
   x.save();
-  const g = x.createLinearGradient(0, 760, 0, 1080);
-  g.addColorStop(0, 'rgba(12,9,4,0)'); g.addColorStop(.45, `rgba(12,9,4,${(.55 * e).toFixed(3)})`); g.addColorStop(1, `rgba(12,9,4,${(.78 * e).toFixed(3)})`);
-  x.fillStyle = g; x.fillRect(-3000, 760, 8000, 3000);
+  const y0 = yTexto - 230 * escalaTexto - (alto - yTexto - 90 > 0 ? alto - yTexto - 90 : 0);
+  const g = x.createLinearGradient(0, y0, 0, alto);
+  g.addColorStop(0, 'rgba(12,9,4,0)'); g.addColorStop(.5, `rgba(12,9,4,${(.55 * e).toFixed(3)})`); g.addColorStop(1, `rgba(12,9,4,${(.8 * e).toFixed(3)})`);
+  x.fillStyle = g; x.fillRect(-3000, y0, 8000, 3000);
   x.globalAlpha = e; x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 14 * k;
   const sube = (1 - e) * 18, n = String(items.length), resto = ` ${items.length === 1 ? 'fruto' : 'frutos'} de lo que Dios hizo en ${ANIO}`;
-  const fN = '400 84px "DM Serif Display"', fR = '600 46px Lora';
+  const fN = `400 ${Math.round(88 * escalaTexto)}px "DM Serif Display"`, fR = `600 ${Math.round(48 * escalaTexto)}px Lora`;
   x.font = fN; const wN = x.measureText(n).width; x.font = fR; const wR = x.measureText(resto).width;
-  const x0 = 960 - (wN + wR) / 2;
+  const x0 = cx - (wN + wR) / 2;
   x.textAlign = 'left';
-  x.font = fN; x.fillStyle = '#ffe7a6'; x.fillText(n, x0, 950 + sube);
-  x.font = fR; x.fillStyle = '#fff8ea'; x.fillText(resto, x0 + wN, 950 + sube);
-  x.textAlign = 'center'; x.font = 'italic 400 30px "DM Serif Display"'; x.fillStyle = '#fff3d6';
-  x.fillText('«' + T.versiculo + '»  ' + T.cita, 960, 1002 + sube);
+  x.font = fN; x.fillStyle = '#ffe7a6'; x.fillText(n, x0, yTexto + sube);
+  x.font = fR; x.fillStyle = '#fff8ea'; x.fillText(resto, x0 + wN, yTexto + sube);
   x.restore();
 }
 
@@ -1471,26 +1478,78 @@ async function ciclo() {
 }
 
 /* ---------- descargar ---------- */
-async function descargar() {
-  const c = lienzoNuevo(G.W * 2, G.H * 2), x = c.getContext('2d');
-  pintarFondo(x, 2, 0, 0);
+// Escena (foto, granadas, sombra y frases) dibujada con la transformación que ya tenga el contexto.
+function escenaFinal(x) {
   const luzAntes = luz; luz = 1;
   if (G.anim) G.anim(x, G, 0);
   if (G.esc) dibujarFrutos(x, 0, true);
   if (G.luz) G.luz(x, G);
   luz = luzAntes;
-  for (const it of items) if (it.tx !== undefined) dibujarItem(x, it, 0, true);
+  for (const it of items) if (it.tx !== undefined && !it.fuera) dibujarItem(x, it, 0, true);
+}
+function lienzoHorizontal() {
+  const c = lienzoNuevo(G.W * 2, G.H * 2), x = c.getContext('2d');
+  pintarFondo(x, 2, 0, 0);
+  escenaFinal(x);
   G.cab(x, G, T, items.length);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const nombre = `lo-que-dios-hizo-${ANIO}.png`;
-  const archivo = new File([blob], nombre, { type: 'image/png' });
+  if (G.foto && items.length) franjaFrutos(x, 1, 960, 1080, 990);
+  return c;
+}
+// Vertical 4:5 (1080×1350, se exporta al doble) para Instagram: título y versículo arriba, árbol al centro, frutos abajo.
+function lienzoVertical() {
+  const W = 1080, H = 1350, R = 2, c = lienzoNuevo(W * R, H * R), x = c.getContext('2d');
+  const e = .9, ox = -360 * e, oy = H - G.H * e;  // la escena (x 360–1560 de la foto) apoyada en el borde de abajo
+  x.setTransform(R, 0, 0, R, 0, 0);
+  // fondo: la foto desenfocada; el cielo de arriba se prolonga con la franja superior de la foto
+  x.save(); if ('filter' in x) x.filter = 'blur(40px) brightness(.7)';
+  const s = Math.max(W / G.W, H / G.H) * 1.1; x.drawImage(foto, (W - G.W * s) / 2, (H - G.H * s) / 2, G.W * s, G.H * s); x.restore();
+  const ef = foto.width / G.W;
+  // escena con las frases
+  x.setTransform(R * e, 0, 0, R * e, R * ox, R * oy);
+  x.drawImage(foto, 0, 0, G.W, G.H);
+  luzFoto.sinFranja = true; escenaFinal(x); luzFoto.sinFranja = false;
+  // el cielo se prolonga hacia arriba (franja superior de la foto, estirada y suavizada) y se funde con la foto
+  x.setTransform(R, 0, 0, R, 0, 0);
+  const cielo = lienzoNuevo(W * R, H * R), xc = cielo.getContext('2d'), fin = oy + 170;
+  xc.setTransform(R, 0, 0, R, 0, 0); if ('filter' in xc) xc.filter = 'blur(8px)';
+  xc.drawImage(foto, 360 * ef, 0, 1200 * ef, 40 * ef, -20, -20, W + 40, fin + 20); xc.filter = 'none';
+  xc.globalCompositeOperation = 'destination-in';
+  const gm = xc.createLinearGradient(0, 0, 0, fin); gm.addColorStop(0, '#000'); gm.addColorStop(oy / fin, '#000'); gm.addColorStop(1, 'rgba(0,0,0,0)');
+  xc.fillStyle = gm; xc.fillRect(0, 0, W, fin);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(cielo, 0, 0);
+  // encabezado centrado
+  x.setTransform(R, 0, 0, R, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(25,16,8,.5)'); g.addColorStop(1, 'rgba(25,16,8,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, 420);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14 * R; x.shadowOffsetY = 2 * R;
+  x.font = '400 62px "DM Serif Display"'; const wt = x.measureText('La Casa del Señor').width, ic = 84, x0 = (W - (ic + 22 + wt)) / 2;
+  x.drawImage(iconoClaro, x0, 70, ic, ic * 90 / 96);
+  x.fillStyle = '#fff8ea'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText('La Casa del Señor', x0 + ic + 22, 126);
+  x.font = '800 23px Nunito'; if ('letterSpacing' in x) x.letterSpacing = '7px'; x.globalAlpha = .9; x.fillText('LA DEHESA', x0 + ic + 26, 160); x.globalAlpha = 1;
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.textAlign = 'center'; x.font = 'italic 400 38px "DM Serif Display"'; x.fillStyle = '#fff3d6';
+  const ev = envolver('«' + T.versiculo + '»', x.font, 940); ev.lineas.forEach((l, i) => x.fillText(l, W / 2, 252 + i * 46));
+  x.font = '800 19px Nunito'; x.globalAlpha = .9; x.fillText(T.cita.toUpperCase(), W / 2, 260 + ev.lineas.length * 46);
+  x.restore();
+  // franja de frutos abajo
+  franjaFrutos(x, 1, W / 2, H, 1262, .82);
+  return c;
+}
+async function descargar(formato) {
+  const vertical = formato === 'vertical' && G.foto && foto;
+  const c = vertical ? lienzoVertical() : lienzoHorizontal();
+  const blob = await new Promise(r => c.toBlob(r, vertical ? 'image/jpeg' : 'image/png', .93));
+  const nombre = vertical ? `lo-que-dios-hizo-${ANIO}-instagram.jpg` : `lo-que-dios-hizo-${ANIO}.png`;
+  const archivo = new File([blob], nombre, { type: blob.type });
   if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [archivo] })) {
     try { await navigator.share({ files: [archivo], title: `Lo que Dios hizo en ${ANIO}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
-$('#b-descargar').addEventListener('click', descargar);
+$('#b-descargar').addEventListener('click', () => descargar('horizontal'));
+$('#b-insta').addEventListener('click', () => descargar('vertical'));
+$('#b-insta').hidden = !foto;
 function pantallaCompleta() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
 $('#b-full').addEventListener('click', pantallaCompleta);
 if (!document.documentElement.requestFullscreen || /iPhone|iPod/i.test(navigator.userAgent)) $('#b-full').hidden = true;
@@ -1521,7 +1580,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape' && fin) { fin = null; return; }
   if (k === '1') usarSimbolo('ebenezer'); else if (k === '2') usarSimbolo('arbol'); else if (k === '3') usarSimbolo('logo');
-  else if (k === 'd') descargar(); else if (k === 'f') pantallaCompleta();
+  else if (k === 'd') descargar('horizontal'); else if (k === 'i') descargar('vertical'); else if (k === 'f') pantallaCompleta();
   else if (k === 'q') $('#qr-flot').classList.toggle('grande');
   else if (k === 'p') ponerPanel(vivo.classList.contains('sin-panel'));
   else if (k === 'm' && !$('#vol').hidden) bVol.click();
@@ -1532,7 +1591,7 @@ addEventListener('keydown', (e) => {
 ajustar();
 requestAnimationFrame(paso);
 ciclo();
-const api = { ajustar, agregarPropia, sincronizar, usarSimbolo, items, musica, get escala() { return escala; } };
+const api = { ajustar, agregarPropia, sincronizar, usarSimbolo, items, musica, lienzoHorizontal, lienzoVertical, get escala() { return escala; } };
 window.__muro = api;
 return api;
 }
