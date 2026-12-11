@@ -1178,7 +1178,10 @@ if (C.MUSICA) musica.src = C.MUSICA;
 const rVol = $('#r-vol'), bVol = $('#b-vol');
 let volUsuario = 0.8, volAntes = 0.8, fundido = null, ultimoTick = performance.now();
 try { const v = parseFloat(localStorage.getItem('muro-vol')); if (v >= 0 && v <= 1) volUsuario = v; } catch (_) {}
-const FIN_DESPUES = 3500;      // la música termina de apagarse 3,5 s después de la última frase
+// Línea de tiempo del final, contada desde que aparece la última frase:
+const DESPLIEGUE_TRAS = 3800;  // después de la última frase (+ un intervalo) se despliegan todas
+const FRANJA_TRAS = 2600;      // luego aparece la franja "55 frutos de lo que Dios hizo en 2026"
+const MUSICA_TRAS_FRANJA = 1500; // y la música termina de apagarse justo cuando la franja ya se lee
 const FUNDIDO_MAX = 10000;     // el fundido dura como mucho 10 s
 function aplicarVolumen() {
   const f = fundido ? clamp(1 - fundido.hecho / fundido.total, 0, 1) : 1;
@@ -1230,13 +1233,13 @@ function soltarSiguiente() {
   if (!porId.has(id)) { const it = nuevoItem(f); if (ventana) agregarEnVentana(it); else relayout(false); }
   botonLlenar();
   const intervalo = C.INTERVALO_REVELAR || 1800;
-  // Cerca del final la música empieza a bajar, para quedar en silencio poco después de la última frase.
-  const restante = cola.size * intervalo + FIN_DESPUES;
+  // Cerca del final la música empieza a bajar, para quedar en silencio justo cuando aparece la franja de frutos.
+  const restante = cola.size * intervalo + intervalo + DESPLIEGUE_TRAS + FRANJA_TRAS + MUSICA_TRAS_FRANJA;
   if (!cola.size) {
-    // Última frase: cuando la música termina de apagarse se despliegan todas, y luego aparece el cierre.
-    const t = intervalo + FIN_DESPUES + 300;
+    // Última frase: se despliegan todas las frases y luego aparece la franja con el total.
+    const t = intervalo + DESPLIEGUE_TRAS;
     setTimeout(desplegarTodo, t);
-    if (G && G.camara) fin = { t0: performance.now() + t + 2600 };
+    if (G && G.camara) fin = { t0: performance.now() + t + FRANJA_TRAS };
   }
   if (!fundido && !musica.paused && restante <= FUNDIDO_MAX) fundido = { total: restante, hecho: 0 };
   tRevelar = setTimeout(soltarSiguiente, intervalo);
